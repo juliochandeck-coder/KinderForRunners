@@ -101,7 +101,7 @@ Aldo López 0:46</pre>
       <div class="body">
         <div class="grid2">
           <label for="tm-style">Estilo</label>
-          <select id="tm-style"><option value="2027">2027 · Naranja (nuevo)</option><option value="2026">2026 · Clásico negro</option></select>
+          <select id="tm-style"><option value="2027">2027 · Naranja, letras blancas</option><option value="2027b">2027 · Naranja, letras negras</option><option value="2026">2026 · Clásico negro</option></select>
         </div>
         <label class="check"><input type="checkbox" id="tm-sortTimes" checked> Ordenar corredores del más rápido al más lento</label>
         <label class="check"><input type="checkbox" id="tm-showHS" checked> Incluir el logo High School junto al de K4R</label>
@@ -142,7 +142,7 @@ Aldo López 0:46</pre>
           <label for="tm-fname">Archivo</label><input type="text" id="tm-fname" spellcheck="false">
         </div>
         <label class="check"><input type="checkbox" id="tm-blur" checked> Desenfoque de movimiento</label>
-        <p class="hint">Tipografía del video: estilo 2027 con Inter Tight (Black y ExtraBold); estilo 2026 con Bebas Kai. Ambas van dentro de la app, así que no dependen de las fuentes instaladas.</p>
+        <p class="hint">Tipografía del video: estilo 2027 con Inter Tight (letras blancas) o Archivo Black (letras negras); estilo 2026 con Bebas Kai. Ambas van dentro de la app, así que no dependen de las fuentes instaladas.</p>
       </div>
     </details>
   </aside>
@@ -415,7 +415,7 @@ function drawRule(ctx, e, s){
   ctx.fillStyle = ORANGE; ctx.fillRect(cx - hw, e.y - e.h/2, hw*2, e.h);
 }
 function drawScene(ctx, t){
-  if (S.style === "2027"){ drawScene27(ctx, t); return; }
+  if (S.style.startsWith("2027")){ drawScene27(ctx, t); return; }
   const T = timeline();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   drawTiles(ctx);
@@ -440,7 +440,7 @@ function drawScene(ctx, t){
   }
 }
 function moving(t){
-  if (S.style === "2027") return false;
+  if (S.style.startsWith("2027")) return false;
   const T = timeline();
   if (t < 2.0) return true;
   if (t >= T.raceStart && t < T.raceStart + S.L.order * S.stagger + 2.6) return true;
@@ -469,10 +469,14 @@ function makeRenderer(canvas){
 }
 
 /* ---------- estilo 2027: fondos naranjas vivos, texto blanco y palabras que entran desenfocadas ---------- */
-const F27 = "K InterTight";
+const THEMES27 = {
+  "2027":  {font:"K InterTight", fixed:false, ink:"#ffffff", rgb:"255,255,255", pillBg:"#ffffff", pillInk:"#ff4a00"},
+  "2027b": {font:"K ArchivoBlk", fixed:true,  ink:"#111111", rgb:"17,17,17",   pillBg:"#111111", pillInk:"#ff7a00"}
+};
+let TH = THEMES27["2027"];
+const inkA = a => `rgba(${TH.rgb},${a})`;
 const PAL27 = [["#ff6a00","#ff2e00","#ffb000"],["#ff3d00","#ff7a00","#ffc93a"],["#ff8a00","#ff3300","#ff5e1f"],["#ff5000","#e62600","#ffa31a"]];
-const PILL27 = "#ff4a00";
-const f27 = (w, s) => `${w} ${Math.round(s*10)/10}px "${F27}", "Inter", "Helvetica Neue", Arial, sans-serif`;
+const f27 = (w, s) => `${TH.fixed ? 400 : w} ${Math.round(s*10)/10}px "${TH.font}", "Inter", "Helvetica Neue", Arial, sans-serif`;
 const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
 const easeInCubic = x => x*x*x;
 const HAS_FILTER = (() => { try { const c = document.createElement("canvas").getContext("2d"); c.filter = "blur(2px)"; return c.filter === "blur(2px)"; } catch(e){ return false; } })();
@@ -496,10 +500,11 @@ function grain(){
 }
 const TINT = new Map();
 function white(img){
-  if (TINT.has(img)) return TINT.get(img);
+  const key = img.src.slice(-40) + TH.ink;
+  if (TINT.has(key)) return TINT.get(key);
   const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext("2d");
-  g.drawImage(img,0,0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height);
-  TINT.set(img, c); return c;
+  g.drawImage(img,0,0); g.globalCompositeOperation = "source-in"; g.fillStyle = TH.ink; g.fillRect(0,0,c.width,c.height);
+  TINT.set(key, c); return c;
 }
 function bg27(ctx, t, pal){
   const g = ctx.createLinearGradient(0,0,W*.35,H); g.addColorStop(0,pal[0]); g.addColorStop(1,pal[1]);
@@ -528,16 +533,16 @@ function word27(ctx, e, pin, pout){
   ctx.translate(e.cx, e.cy + dy); ctx.scale(sc, sc); ctx.translate(-e.cx, -e.cy);
   if (e.sx && e.sx < 1){ ctx.translate(e.x, 0); ctx.scale(e.sx, 1); ctx.translate(-e.x, 0); }
   blurred(ctx, b, () => {
-    if (e.pill){ ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(e.cx - e.pw/2, e.cy - e.ph/2, e.pw, e.ph, e.ph/2); ctx.fill(); }
+    if (e.pill){ ctx.fillStyle = TH.pillBg; ctx.beginPath(); ctx.roundRect(e.cx - e.pw/2, e.cy - e.ph/2, e.pw, e.ph, e.ph/2); ctx.fill(); }
     ctx.font = f27(e.w, e.size); track(ctx, e.size, e.em); ctx.textAlign = e.align; ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = e.pill ? PILL27 : (e.color || "#ffffff");
+    ctx.fillStyle = e.pill ? TH.pillInk : (e.alpha ? inkA(e.alpha) : TH.ink);
     ctx.fillText(e.str, e.x, e.base);
   });
   ctx.restore();
 }
 function rule27(ctx, e, pin, pout){
   const a = easeOutCubic(clamp(pin)) * (1 - easeInCubic(clamp(pout))); if (a <= 0) return;
-  ctx.fillStyle = `rgba(255,255,255,${.28*a})`; const hw = (e.x2 - e.x1)/2*a, cx = (e.x1+e.x2)/2; ctx.fillRect(cx-hw, e.y, hw*2, 2);
+  ctx.fillStyle = inkA(.28*a); const hw = (e.x2 - e.x1)/2*a, cx = (e.x1+e.x2)/2; ctx.fillRect(cx-hw, e.y, hw*2, 2);
 }
 const CAPH = .73; // altura de mayúsculas de Inter Tight
 function mkWord(str, w, size, x, base, align, em = -0.02, extra = {}){
@@ -565,7 +570,7 @@ function page27(r){
       });
       y += 18*f;
     }
-    if (r.date){ y += 4*f; els.push({...mkWord(r.date.replace(/\//g," · "), 800, D, 540, y + D*CAPH, "center", .06), at: k++ * .085 + .05, color:"rgba(255,255,255,.88)"}); y += D*CAPH; }
+    if (r.date){ y += 4*f; els.push({...mkWord(r.date.replace(/\//g," · "), 800, D, 540, y + D*CAPH, "center", .06), at: k++ * .085 + .05, alpha:.88}); y += D*CAPH; }
     y += 64*f;
     let t0 = k * .085 + .12, ri = 0;
     r.groups.forEach((g, gi) => {
@@ -612,7 +617,7 @@ function lockup27(ctx, cx, cy, hgt, pin, pout, hs){
     const a = easeOutCubic(clamp(pin - d*2)), q = easeInCubic(clamp(pout)); const al = a*(1-q); if (al <= 0) return;
     ctx.save(); ctx.globalAlpha = al; const s = 1 + (1-a)*.18 + q*.08, ccx = px+pw/2, ccy = py+ph/2;
     ctx.translate(ccx, ccy + (1-a)*30); ctx.scale(s,s); ctx.translate(-ccx,-ccy);
-    blurred(ctx, (1-a)*38 + q*40, () => { if (im === "line"){ ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(px,py,pw,ph); } else ctx.drawImage(im, px, py, pw, ph); });
+    blurred(ctx, (1-a)*38 + q*40, () => { if (im === "line"){ ctx.fillStyle = inkA(.75); ctx.fillRect(px,py,pw,ph); } else ctx.drawImage(im, px, py, pw, ph); });
     ctx.restore();
   });
 }
@@ -644,9 +649,7 @@ function drawScene27(ctx, t){
   if (pi && tr < 1){ ctx.fillStyle = `rgba(255,236,200,${.32*(1-easeOutCubic(tr))})`; ctx.fillRect(0,0,W,H); }
   if (t < T.raceStart){
     const out = (t - (T.raceStart - .5))/.45;
-    lockup27(ctx, 540, 820, S.showHS ? 250 : 300, t/.8, out, S.showHS);
-    bigWords27(ctx, "RESULTADOS", 1090, 118, (t - .75)/1, out);
-    const m = monthLine27(); if (m) word27(ctx, mkWord(m, 800, 44, 540, 1190, "center", .12, {color:"rgba(255,255,255,.9)"}), (t - 1.25)/.6, out);
+    lockup27(ctx, 540, 930, S.showHS ? 300 : 420, t/.9, out, S.showHS);
   } else if (t < T.raceEnd){
     const g = pages[pi-1], u = t - g.s, outAt = g.d - .5;
     lockup27(ctx, 540, 175, 118, (t - T.raceStart)/.6, (t - (T.raceEnd - .45))/.4, false);
@@ -665,7 +668,7 @@ function drawScene27(ctx, t){
 /* ---------- UI state ---------- */
 const cv = $("cv");
 let renderPreview = null, playing = true, t = 0, last = 0;
-function autoDur(){ if (S.style === "2027") return autoDur27(); return S.data && S.data.runners > 2 ? 14 : 7; }
+function autoDur(){ if (S.style.startsWith("2027")) return autoDur27(); return S.data && S.data.runners > 2 ? 14 : 7; }
 function fileName(){
   const d = S.data && S.data.firstDate;
   const now = new Date();
@@ -677,7 +680,8 @@ function rebuild(){
   const sort = $("sortTimes").checked;
   S.data = parse($("raw").value, sort);
   S.style = $("style").value; document.getElementById("view-tiempos").dataset.style = S.style;
-  if (S.style === "2027") plan27();
+  TH = THEMES27[S.style] || THEMES27["2027"];
+  if (S.style.startsWith("2027")) plan27();
   S.showHS = $("showHS").checked;
   S.endText = $("endText").value;
   const auto = $("durAuto").checked;
@@ -854,7 +858,7 @@ async function save(){
     if (st.res) $("res").value = st.res; $("blur").checked = st.blur !== false;
   }
   [IMG.k4r, IMG.hs, IMG.tr, IMG.bl] = await Promise.all([ASSETS.k4r, ASSETS.hs, ASSETS.tr, ASSETS.bl].map(loadImg));
-  try { await Promise.all([["800","__T-IT800__"],["900","__T-IT900__"]].map(([w,u]) => { const f = new FontFace(F27, `url(${u})`, {weight:w}); document.fonts.add(f); return f.load(); })); } catch(e){ console.warn("Inter Tight", e); }
+  try { await Promise.all([["K InterTight","800","__T-IT800__"],["K InterTight","900","__T-IT900__"],["K ArchivoBlk","400","__T-ARCH__"]].map(([fam,w,u]) => { const f = new FontFace(fam, `url(${u})`, {weight:w}); document.fonts.add(f); return f.load(); })); } catch(e){ console.warn("Inter Tight", e); }
   renderPreview = makeRenderer(cv);
   rebuild();
   ["raw","endText"].forEach(id => $(id).addEventListener("input", rebuild));
