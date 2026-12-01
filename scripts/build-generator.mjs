@@ -34,6 +34,8 @@ for (const [ph, file, type] of [
   ["__T-HS__", "high-school.png", "image/png"],
   ["__T-TR__", "tiles-top-right.webp", "image/webp"],
   ["__T-BL__", "tiles-bottom-left.webp", "image/webp"],
+  ["__T-IT800__", "InterTight-ExtraBold.woff2", "font/woff2"],
+  ["__T-IT900__", "InterTight-Black.woff2", "font/woff2"],
 ]) tiempos = tiempos.split(ph).join(dataUri(file, type));
 tiempos = tiempos.split("__T-GLYPHS__").join(readFileSync(join(tDir, "bebas-kai-glyphs.json"), "utf8").trim());
 html = html.replace("__TIEMPOS__", () => tiempos);

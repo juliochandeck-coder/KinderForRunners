@@ -99,6 +99,10 @@ Aldo López 0:46</pre>
     <details class="sec" open>
       <summary>Animación</summary>
       <div class="body">
+        <div class="grid2">
+          <label for="tm-style">Estilo</label>
+          <select id="tm-style"><option value="2027">2027 · Naranja (nuevo)</option><option value="2026">2026 · Clásico negro</option></select>
+        </div>
         <label class="check"><input type="checkbox" id="tm-sortTimes" checked> Ordenar corredores del más rápido al más lento</label>
         <label class="check"><input type="checkbox" id="tm-showHS" checked> Incluir el logo High School junto al de K4R</label>
         <div class="grid2">
@@ -138,7 +142,7 @@ Aldo López 0:46</pre>
           <label for="tm-fname">Archivo</label><input type="text" id="tm-fname" spellcheck="false">
         </div>
         <label class="check"><input type="checkbox" id="tm-blur" checked> Desenfoque de movimiento</label>
-        <p class="hint">Tipografía del video: Bebas Kai, dibujada desde el archivo que enviaste, así que no depende de las fuentes instaladas.</p>
+        <p class="hint">Tipografía del video: estilo 2027 con Inter Tight (Black y ExtraBold); estilo 2026 con Bebas Kai. Ambas van dentro de la app, así que no dependen de las fuentes instaladas.</p>
       </div>
     </details>
   </aside>
@@ -381,7 +385,7 @@ function exitScale(u){
 }
 
 /* ---------- scene ---------- */
-const S = {data:null, L:null, dur:14, showHS:true, endText:"¡FELICIDADES!", stagger:0.1, total:20, endCap:null};
+const S = {style:"2026", P27:null, data:null, L:null, dur:14, showHS:true, endText:"¡FELICIDADES!", stagger:0.1, total:20, endCap:null};
 function timeline(){ return {raceStart: INTRO, raceEnd: INTRO + S.dur, total: INTRO + S.dur + OUTRO}; }
 
 function drawTiles(ctx){
@@ -411,6 +415,7 @@ function drawRule(ctx, e, s){
   ctx.fillStyle = ORANGE; ctx.fillRect(cx - hw, e.y - e.h/2, hw*2, e.h);
 }
 function drawScene(ctx, t){
+  if (S.style === "2027"){ drawScene27(ctx, t); return; }
   const T = timeline();
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   drawTiles(ctx);
@@ -435,6 +440,7 @@ function drawScene(ctx, t){
   }
 }
 function moving(t){
+  if (S.style === "2027") return false;
   const T = timeline();
   if (t < 2.0) return true;
   if (t >= T.raceStart && t < T.raceStart + S.L.order * S.stagger + 2.6) return true;
@@ -446,7 +452,7 @@ function makeRenderer(canvas){
   const k = canvas.width / W;
   const ctx = canvas.getContext("2d");
   const off = document.createElement("canvas"); off.width = canvas.width; off.height = canvas.height;
-  const octx = off.getContext("2d");
+  const octx = off.getContext("2d"); ctx.__k = octx.__k = k;
   return function render(t, blur){
     if (blur && moving(t)){
       const n = 5, shutter = 0.5 / FPS;
@@ -462,10 +468,204 @@ function makeRenderer(canvas){
   };
 }
 
+/* ---------- estilo 2027: fondos naranjas vivos, texto blanco y palabras que entran desenfocadas ---------- */
+const F27 = "K InterTight";
+const PAL27 = [["#ff6a00","#ff2e00","#ffb000"],["#ff3d00","#ff7a00","#ffc93a"],["#ff8a00","#ff3300","#ff5e1f"],["#ff5000","#e62600","#ffa31a"]];
+const PILL27 = "#ff4a00";
+const f27 = (w, s) => `${w} ${Math.round(s*10)/10}px "${F27}", "Inter", "Helvetica Neue", Arial, sans-serif`;
+const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+const easeInCubic = x => x*x*x;
+const HAS_FILTER = (() => { try { const c = document.createElement("canvas").getContext("2d"); c.filter = "blur(2px)"; return c.filter === "blur(2px)"; } catch(e){ return false; } })();
+const mctx = document.createElement("canvas").getContext("2d");
+function track(ctx, size, em){ if ("letterSpacing" in ctx) ctx.letterSpacing = (size*em).toFixed(2) + "px"; }
+function tw(str, w, size, em = -0.02){ mctx.font = f27(w, size); track(mctx, size, em); return mctx.measureText(str).width; }
+/* dibuja fn con desenfoque b (unidades de diseño); sin ctx.filter (Safari viejo) usa copias desplazadas */
+function blurred(ctx, b, fn){
+  if (b < 0.35){ fn(); return; }
+  if (HAS_FILTER){ ctx.filter = `blur(${(b * (ctx.__k || 1)).toFixed(2)}px)`; fn(); ctx.filter = "none"; return; }
+  const a0 = ctx.globalAlpha, n = 8; ctx.globalAlpha = a0 / 3.2;
+  for (let i = 0; i < n; i++){ const an = i/n*Math.PI*2; ctx.save(); ctx.translate(Math.cos(an)*b*.7, Math.sin(an)*b*.7); fn(); ctx.restore(); }
+  ctx.globalAlpha = a0;
+}
+let GRAIN = null;
+function grain(){
+  if (GRAIN) return GRAIN;
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), id = g.createImageData(256,256);
+  for (let i = 0; i < id.data.length; i += 4){ const v = Math.random()*255; id.data[i] = id.data[i+1] = id.data[i+2] = v; id.data[i+3] = 255; }
+  g.putImageData(id,0,0); return GRAIN = c;
+}
+const TINT = new Map();
+function white(img){
+  if (TINT.has(img)) return TINT.get(img);
+  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext("2d");
+  g.drawImage(img,0,0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height);
+  TINT.set(img, c); return c;
+}
+function bg27(ctx, t, pal){
+  const g = ctx.createLinearGradient(0,0,W*.35,H); g.addColorStop(0,pal[0]); g.addColorStop(1,pal[1]);
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  const blobs = [[.2,.25,.31,pal[2],.75],[.85,.6,.23,pal[0],.6],[.35,.9,.27,pal[2],.5],[.75,.12,.19,"#ffd36b",.35]];
+  blobs.forEach(([bx,by,sp,c,a],i) => {
+    const x = W*(bx + .12*Math.sin(t*sp + i*1.7)), y = H*(by + .07*Math.cos(t*sp*1.3 + i)), r = 620 + 80*Math.sin(t*.4 + i);
+    const rg = ctx.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0, alpha27(c,a)); rg.addColorStop(1, alpha27(c,0));
+    ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
+  });
+  const v = ctx.createLinearGradient(0,H*.55,0,H); v.addColorStop(0,"rgba(120,20,0,0)"); v.addColorStop(1,"rgba(120,20,0,.28)");
+  ctx.fillStyle = v; ctx.fillRect(0,0,W,H);
+}
+function alpha27(hex, a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16},${n>>8&255},${n&255},${a})`; }
+function grain27(ctx, t){
+  const pat = ctx.createPattern(grain(), "repeat"), f = Math.floor(t*FPS);
+  ctx.save(); ctx.globalAlpha = .07; ctx.globalCompositeOperation = "overlay"; ctx.translate((f*37)%256, (f*91)%256); ctx.fillStyle = pat; ctx.fillRect(-256,-256,W+512,H+512); ctx.restore();
+}
+/* una palabra (o un bloque de texto): entra desenfocada, subiendo y algo grande; sale desenfocándose */
+function word27(ctx, e, pin, pout){
+  if (pin <= 0 || pout >= 1) return;
+  const a = easeOutCubic(clamp(pin)), q = easeInCubic(clamp(pout));
+  const b = (1-a)*e.size*.42 + q*e.size*.5, al = a*(1-q), sc = 1 + (1-a)*.14 + q*.1, dy = (1-a)*e.size*.32 - q*e.size*.18;
+  if (al <= 0.003) return;
+  ctx.save(); ctx.globalAlpha = al;
+  ctx.translate(e.cx, e.cy + dy); ctx.scale(sc, sc); ctx.translate(-e.cx, -e.cy);
+  if (e.sx && e.sx < 1){ ctx.translate(e.x, 0); ctx.scale(e.sx, 1); ctx.translate(-e.x, 0); }
+  blurred(ctx, b, () => {
+    if (e.pill){ ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(e.cx - e.pw/2, e.cy - e.ph/2, e.pw, e.ph, e.ph/2); ctx.fill(); }
+    ctx.font = f27(e.w, e.size); track(ctx, e.size, e.em); ctx.textAlign = e.align; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = e.pill ? PILL27 : (e.color || "#ffffff");
+    ctx.fillText(e.str, e.x, e.base);
+  });
+  ctx.restore();
+}
+function rule27(ctx, e, pin, pout){
+  const a = easeOutCubic(clamp(pin)) * (1 - easeInCubic(clamp(pout))); if (a <= 0) return;
+  ctx.fillStyle = `rgba(255,255,255,${.28*a})`; const hw = (e.x2 - e.x1)/2*a, cx = (e.x1+e.x2)/2; ctx.fillRect(cx-hw, e.y, hw*2, 2);
+}
+const CAPH = .73; // altura de mayúsculas de Inter Tight
+function mkWord(str, w, size, x, base, align, em = -0.02, extra = {}){
+  const wd = tw(str, w, size, em), cx = align === "center" ? x : align === "left" ? x + wd/2 : x - wd/2;
+  return {str, w, size, x, base, align, em, wd, cx, cy: base - size*CAPH/2, ...extra};
+}
+function wrapWords(words, w, size, maxW, em){
+  const lines = []; let cur = [];
+  words.forEach(wd => { const tryL = [...cur, wd].join(" "); if (cur.length && tw(tryL, w, size, em) > maxW){ lines.push(cur); cur = [wd]; } else cur.push(wd); });
+  if (cur.length) lines.push(cur); return lines;
+}
+/* una página por carrera */
+const TOP27 = 290, BOT27 = 1680;
+function page27(r){
+  const build = f => {
+    const els = []; let y = 0, k = 0;
+    const T = 108*f, D = 40*f, P = 46*f, N = 56*f;
+    if (r.title){
+      const lines = wrapWords(r.title.split(" "), 900, T, 940, -0.035);
+      lines.forEach((ln, li) => {
+        const base = y + T*CAPH; let x = 540 - tw(ln.join(" "), 900, T, -0.035)/2;
+        ln.forEach(wd => { const ww = tw(wd, 900, T, -0.035); const sx = Math.min(1, 960/Math.max(1, tw(ln.join(" "),900,T,-0.035)));
+          els.push({...mkWord(wd, 900, T, x, base, "left", -0.035), at: k++ * .085, sx:1}); x += ww + tw(" ",900,T,-0.035); });
+        y += T*1.0;
+      });
+      y += 18*f;
+    }
+    if (r.date){ y += 4*f; els.push({...mkWord(r.date.replace(/\//g," · "), 800, D, 540, y + D*CAPH, "center", .06), at: k++ * .085 + .05, color:"rgba(255,255,255,.88)"}); y += D*CAPH; }
+    y += 64*f;
+    let t0 = k * .085 + .12, ri = 0;
+    r.groups.forEach((g, gi) => {
+      if (gi) y += 40*f;
+      if (g.dist){
+        const ph = P*1.62, pw = tw(g.dist, 900, P, .02) + P*1.3;
+        els.push({...mkWord(g.dist, 900, P, 540, y + ph/2 + P*CAPH/2, "center", .02), pill:true, pw, ph, cy: y + ph/2, at: t0}); t0 += .1;
+        y += ph + 30*f;
+      }
+      g.runners.forEach((ru, i) => {
+        const base = y + N*CAPH;
+        const tEl = mkWord(ru.time, 900, N, 960, base, "right", -0.01);
+        const room = 960 - 120 - tEl.wd - 36*f;
+        const nEl = mkWord(ru.name, 800, N, 120, base, "left", -0.025);
+        if (nEl.wd > room){ nEl.sx = room / nEl.wd; nEl.cx = 120 + room/2; }
+        if (i) els.push({rule:true, x1:120, x2:960, y: y - N*.34, at: t0 - .04});
+        els.push({...nEl, at: t0}, {...tEl, at: t0 + .08}); t0 += .075;
+        y += N*1.26;
+      });
+    });
+    return {els, h: y - 0, reveal: Math.max(t0, k*.085) + .7};
+  };
+  let f = 1.25, P = build(f);
+  const room = BOT27 - TOP27;
+  while (P.h > room && f > .4){ f *= .96; P = build(f); }
+  if (P.h < room*.55 && f < 1.45){ f = Math.min(1.45, f * Math.sqrt(room*.55/P.h)); P = build(f); }
+  const off = TOP27 + (room - P.h)/2 - 10;
+  P.els.forEach(e => { if (e.rule) e.y += off; else { e.base += off; e.cy += off; } });
+  P.items = P.els.filter(e => !e.rule).length;
+  return P;
+}
+function weight27(p){ return Math.max(2.6, p.reveal + 1.6 + p.items*.05); }
+function autoDur27(){ return S.P27 ? Math.round(S.P27.reduce((a,p)=>a+weight27(p),0)*2)/2 : 7; }
+function plan27(){
+  S.P27 = S.data.races.map(page27);
+}
+function lockup27(ctx, cx, cy, hgt, pin, pout, hs){
+  const k4 = white(IMG.k4r), wk = hgt * IMG.k4r.naturalWidth/IMG.k4r.naturalHeight;
+  const hsI = hs ? white(IMG.hs) : null, hh = hgt*.84, wh = hs ? hh * IMG.hs.naturalWidth/IMG.hs.naturalHeight : 0, gap = hs ? hgt*.26 : 0;
+  const total = wk + (hs ? gap*2 + 3 + wh : 0); let x = cx - total/2;
+  const parts = [[k4, x, cy - hgt/2, wk, hgt, 0]];
+  if (hs){ parts.push(["line", x + wk + gap, cy - hgt*.36, 3, hgt*.72, .12]); parts.push([hsI, x + wk + gap*2 + 3, cy - hh/2, wh, hh, .22]); }
+  parts.forEach(([im, px, py, pw, ph, d]) => {
+    const a = easeOutCubic(clamp(pin - d*2)), q = easeInCubic(clamp(pout)); const al = a*(1-q); if (al <= 0) return;
+    ctx.save(); ctx.globalAlpha = al; const s = 1 + (1-a)*.18 + q*.08, ccx = px+pw/2, ccy = py+ph/2;
+    ctx.translate(ccx, ccy + (1-a)*30); ctx.scale(s,s); ctx.translate(-ccx,-ccy);
+    blurred(ctx, (1-a)*38 + q*40, () => { if (im === "line"){ ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(px,py,pw,ph); } else ctx.drawImage(im, px, py, pw, ph); });
+    ctx.restore();
+  });
+}
+function bigWords27(ctx, txt, cy, maxSize, pin, pout, w = 900){
+  const words = txt.split(" ").filter(Boolean); if (!words.length) return;
+  let size = maxSize; while (size > 40 && words.some(wd => tw(wd, w, size, -0.04) > 960)) size -= 4;
+  const lines = wrapWords(words, w, size, 960, -0.04), lh = size*.98, top = cy - (lines.length*lh)/2;
+  let i = 0;
+  lines.forEach((ln, li) => {
+    const base = top + li*lh + size*CAPH; let x = 540 - tw(ln.join(" "), w, size, -0.04)/2;
+    ln.forEach(wd => { const e = mkWord(wd, w, size, x, base, "left", -0.04); word27(ctx, e, (pin - i*.12)/.55, pout - i*.03); x += e.wd + tw(" ", w, size, -0.04); i++; });
+  });
+}
+function monthLine27(){
+  const d = S.data && S.data.firstDate; if (!d) return "";
+  return `${MONTHS[d.mo-1]} ${d.y}`;
+}
+function drawScene27(ctx, t){
+  const T = timeline(), P = S.P27 || [];
+  // fondo: cambia de tono en cada página con un destello suave
+  let pi = 0, pStart = T.raceStart, pages = [], acc = T.raceStart;
+  const tot = P.reduce((a,p)=>a+weight27(p),0) || 1;
+  P.forEach(p => { const d = S.dur * weight27(p)/tot; pages.push({p, s:acc, d}); acc += d; });
+  if (t >= T.raceStart && t < T.raceEnd){ pi = pages.findIndex(g => t < g.s + g.d); if (pi < 0) pi = pages.length - 1; pi += 1; pStart = pages[pi-1].s; }
+  else if (t >= T.raceEnd){ pi = pages.length + 1; pStart = T.raceEnd; }
+  const pal = PAL27[pi % PAL27.length], prev = PAL27[(pi + PAL27.length - 1) % PAL27.length];
+  const tr = pi ? clamp((t - pStart)/.45) : 1;
+  if (tr < 1){ bg27(ctx, t, prev); ctx.save(); ctx.globalAlpha = easeOutCubic(tr); bg27(ctx, t, pal); ctx.restore(); } else bg27(ctx, t, pal);
+  if (pi && tr < 1){ ctx.fillStyle = `rgba(255,236,200,${.32*(1-easeOutCubic(tr))})`; ctx.fillRect(0,0,W,H); }
+  if (t < T.raceStart){
+    const out = (t - (T.raceStart - .5))/.45;
+    lockup27(ctx, 540, 820, S.showHS ? 250 : 300, t/.8, out, S.showHS);
+    bigWords27(ctx, "RESULTADOS", 1090, 118, (t - .75)/1, out);
+    const m = monthLine27(); if (m) word27(ctx, mkWord(m, 800, 44, 540, 1190, "center", .12, {color:"rgba(255,255,255,.9)"}), (t - 1.25)/.6, out);
+  } else if (t < T.raceEnd){
+    const g = pages[pi-1], u = t - g.s, outAt = g.d - .5;
+    lockup27(ctx, 540, 175, 118, (t - T.raceStart)/.6, (t - (T.raceEnd - .45))/.4, false);
+    g.p.els.forEach((e, i) => {
+      const pin = (u - .12 - e.at)/.55, pout = (u - outAt - (g.p.els.length - i)*.004)/.42;
+      if (e.rule) rule27(ctx, e, pin, pout); else word27(ctx, e, pin, pout);
+    });
+  } else {
+    const u = t - T.raceEnd, txt = S.endText.trim().toUpperCase();
+    if (txt) bigWords27(ctx, txt, 780, 170, (u - .1)/1, 0);
+    lockup27(ctx, 540, txt ? 1130 : 900, S.showHS ? 220 : 260, (u - .9)/.9, 0, S.showHS);
+  }
+  grain27(ctx, t);
+}
+
 /* ---------- UI state ---------- */
 const cv = $("cv");
 let renderPreview = null, playing = true, t = 0, last = 0;
-function autoDur(){ return S.data && S.data.runners > 2 ? 14 : 7; }
+function autoDur(){ if (S.style === "2027") return autoDur27(); return S.data && S.data.runners > 2 ? 14 : 7; }
 function fileName(){
   const d = S.data && S.data.firstDate;
   const now = new Date();
@@ -476,6 +676,8 @@ let fnameTouched = false;
 function rebuild(){
   const sort = $("sortTimes").checked;
   S.data = parse($("raw").value, sort);
+  S.style = $("style").value; document.getElementById("view-tiempos").dataset.style = S.style;
+  if (S.style === "2027") plan27();
   S.showHS = $("showHS").checked;
   S.endText = $("endText").value;
   const auto = $("durAuto").checked;
@@ -513,7 +715,7 @@ function rebuild(){
   const rs = $("res").value === "2160" ? "2160 × 3840" : "1080 × 1920";
   $("info").textContent = `${rs} px · vertical 9:16 · ${S.total.toFixed(1).replace(".0","")} s · ${$("fname").value || fileName()}.mp4`;
   if (t > S.total) t = 0;
-  store.set("state", {fit:fitAuto, ts:+$("tSize").value, tg:+$("tGap").value, raw:$("raw").value, sort, hs:S.showHS, end:S.endText, auto, dur:S.dur, y:+$("yOff").value, res:$("res").value, blur:$("blur").checked});
+  store.set("state", {fit:fitAuto, ts:+$("tSize").value, tg:+$("tGap").value, raw:$("raw").value, style:S.style, sort, hs:S.showHS, end:S.endText, auto, dur:S.dur, y:+$("yOff").value, res:$("res").value, blur:$("blur").checked});
   if (!playing) drawPreview();
 }
 function drawPreview(){
@@ -641,6 +843,7 @@ async function save(){
 /* ---------- init ---------- */
 (async function init(){
   const st = store.get("state");
+  $("style").value = st && st.style ? st.style : (new Date().getFullYear() >= 2027 ? "2027" : "2026");
   $("raw").value = st && typeof st.raw === "string" && st.raw.trim() ? st.raw : SAMPLE;
   if (st){
     $("sortTimes").checked = st.sort !== false; $("showHS").checked = st.hs !== false;
@@ -651,10 +854,11 @@ async function save(){
     if (st.res) $("res").value = st.res; $("blur").checked = st.blur !== false;
   }
   [IMG.k4r, IMG.hs, IMG.tr, IMG.bl] = await Promise.all([ASSETS.k4r, ASSETS.hs, ASSETS.tr, ASSETS.bl].map(loadImg));
+  try { await Promise.all([["800","__T-IT800__"],["900","__T-IT900__"]].map(([w,u]) => { const f = new FontFace(F27, `url(${u})`, {weight:w}); document.fonts.add(f); return f.load(); })); } catch(e){ console.warn("Inter Tight", e); }
   renderPreview = makeRenderer(cv);
   rebuild();
   ["raw","endText"].forEach(id => $(id).addEventListener("input", rebuild));
-  ["sortTimes","showHS","durAuto","dur","yOff","res","blur","fitAuto","tSize","tGap"].forEach(id => $(id).addEventListener("input", rebuild));
+  ["style","sortTimes","showHS","durAuto","dur","yOff","res","blur","fitAuto","tSize","tGap"].forEach(id => $(id).addEventListener("input", rebuild));
   $("fname").addEventListener("input", () => { fnameTouched = $("fname").value.trim() !== ""; });
   $("play").onclick = () => { if (!playing && t >= S.total) t = 0; setPlaying(!playing); };
   $("scrub").addEventListener("input", () => { setPlaying(false); t = $("scrub").value / 1000 * S.total; drawPreview(); });
