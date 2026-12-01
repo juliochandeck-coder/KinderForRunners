@@ -470,7 +470,7 @@ function makeRenderer(canvas){
 
 /* ---------- estilo 2027: fondos naranjas vivos, texto blanco y palabras que entran desenfocadas ---------- */
 const THEMES27 = {
-  "2027":  {font:"K InterTight", fixed:false, ink:"#ffffff", rgb:"255,255,255", pillBg:"#ffffff", pillInk:"#ff4a00", flame:["#ffe2b8",.17]},
+  "2027":  {font:"K InterTight", fixed:false, ink:"#ffffff", rgb:"255,255,255", pillBg:"#ffffff", pillInk:"#ff4a00", flame:["#ffe2b8",.15]},
   "2027b": {font:"K ArchivoBlk", fixed:true,  ink:"#111111", rgb:"17,17,17",   pillBg:"#111111", pillInk:"#ff7a00", flame:["#fff1d6",.16]},
   "2027c": {font:"K InterTight", fixed:false, ink:"#ffffff", rgb:"255,255,255", pillBg:"#ef5026", pillInk:"#ffffff", orig:true, dark:true, flame:["#ef5026",.2]}
 };
@@ -480,12 +480,20 @@ const PALDK = [["#1b1b1d","#060606","#3d3d40"],["#232325","#0a0a0a","#4a4a4d"],[
 const FLAME = new Path2D(HDR_LOGO[0]);
 /* llama del logo gigante en el fondo: cambia de lugar en cada pantalla y flota despacio */
 const FLAME_SPOTS = [[.5,.47,1500,0],[.82,.3,1700,-.2],[.18,.78,1800,.16],[.86,.84,1500,-.1],[.14,.24,1600,.18]];
-function flame27(ctx, t, pi, a){
+function flame27(ctx, t, pi, a, m = 1){
   if (!TH.flame || a <= 0) return;
-  const [x,y,h,r] = FLAME_SPOTS[pi % FLAME_SPOTS.length], k = h/680;
-  ctx.save(); ctx.globalAlpha = TH.flame[1]*a; ctx.fillStyle = TH.flame[0];
-  ctx.translate(W*x + Math.sin(t*.35)*30, H*y + Math.cos(t*.3)*40); ctx.rotate(r + Math.sin(t*.25)*.04); ctx.scale(k*(1+.03*Math.sin(t*.5)), k*(1+.03*Math.sin(t*.5)));
-  ctx.translate(-540,-372); ctx.fill(FLAME, "nonzero"); ctx.restore();
+  const al = Math.min(1, TH.flame[1]*1.75) * a, dir = pi % 2 ? -1 : 1, off = (1 - m);       // m: 0 entra, 1 en su sitio, 2 salió
+  const one = (x, y, h, r, sz, alpha, ph) => {
+    const k = h/680*sz, fl = 1 + .07*Math.sin(t*3.1 + ph) + .035*Math.sin(t*7.3 + ph*2), sw = 1 + .045*Math.sin(t*2.3 + ph);
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = TH.flame[0];
+    ctx.translate(W*x + Math.sin(t*.9 + ph)*70 + off*dir*760, H*y + Math.cos(t*.7 + ph)*90 + Math.abs(off)*260);
+    ctx.rotate(r + Math.sin(t*1.1 + ph)*.13 + off*dir*.55);
+    const sc = 1 + Math.abs(off)*.35; ctx.scale(k*sw*sc, k*fl*sc);
+    ctx.translate(-540,-700); ctx.fill(FLAME, "evenodd"); ctx.restore();   // ancla en la base: la llama "flamea" hacia arriba
+  };
+  const [x,y,h,r] = FLAME_SPOTS[pi % FLAME_SPOTS.length];
+  one(1 - x, Math.min(.95, y + .32), h*.55, -r*1.4, 1, al*.55, 2.1);   // llama chica detrás, con su propio ritmo
+  one(x, y + .18, h, r, 1, al, 0);
 }
 const PAL27 = [["#ff6a00","#ff2e00","#ffb000"],["#ff3d00","#ff7a00","#ffc93a"],["#ff8a00","#ff3300","#ff5e1f"],["#ff5000","#e62600","#ffa31a"]];
 const f27 = (w, s) => `${TH.fixed ? 400 : w} ${Math.round(s*10)/10}px "${TH.font}", "Inter", "Helvetica Neue", Arial, sans-serif`;
@@ -657,8 +665,11 @@ function drawScene27(ctx, t){
   else if (t >= T.raceEnd){ pi = pages.length + 1; pStart = T.raceEnd; }
   const PL = TH.dark ? PALDK : PAL27, pal = PL[pi % PL.length], prev = PL[(pi + PL.length - 1) % PL.length];
   const tr = pi ? clamp((t - pStart)/.45) : 1, e = easeOutCubic(tr);
-  if (tr < 1){ bg27(ctx, t, prev); flame27(ctx, t, pi - 1, 1 - e); ctx.save(); ctx.globalAlpha = e; bg27(ctx, t, pal); ctx.restore(); flame27(ctx, t, pi, e); }
-  else { bg27(ctx, t, pal); flame27(ctx, t, pi, 1); }
+  const tf = pi ? clamp((t - pStart)/.8) : clamp(t/1.1), ef = easeOutCubic(tf);
+  if (tr < 1){ bg27(ctx, t, prev); ctx.save(); ctx.globalAlpha = e; bg27(ctx, t, pal); ctx.restore(); }
+  else bg27(ctx, t, pal);
+  if (pi && tf < 1) flame27(ctx, t, pi - 1, 1 - ef, 1 + ef);
+  flame27(ctx, t, pi, Math.min(1, ef*1.4), ef);
   if (pi && tr < 1){ ctx.fillStyle = TH.dark ? `rgba(239,80,38,${.22*(1-e)})` : `rgba(255,236,200,${.32*(1-e)})`; ctx.fillRect(0,0,W,H); }
   if (t < T.raceStart){
     const out = (t - (T.raceStart - .5))/.45;
