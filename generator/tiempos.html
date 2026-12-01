@@ -101,7 +101,7 @@ Aldo López 0:46</pre>
       <div class="body">
         <div class="grid2">
           <label for="tm-style">Estilo</label>
-          <select id="tm-style"><option value="2027">2027 · Naranja, letras blancas</option><option value="2027b">2027 · Naranja, letras negras</option><option value="2026">2026 · Clásico negro</option></select>
+          <select id="tm-style"><option value="2027">2027 · Naranja, letras blancas</option><option value="2027b">2027 · Naranja, letras negras</option><option value="2027c">2027 · Negro y grises, logos a color</option><option value="2026">2026 · Clásico negro</option></select>
         </div>
         <label class="check"><input type="checkbox" id="tm-sortTimes" checked> Ordenar corredores del más rápido al más lento</label>
         <label class="check"><input type="checkbox" id="tm-showHS" checked> Incluir el logo High School junto al de K4R</label>
@@ -470,11 +470,23 @@ function makeRenderer(canvas){
 
 /* ---------- estilo 2027: fondos naranjas vivos, texto blanco y palabras que entran desenfocadas ---------- */
 const THEMES27 = {
-  "2027":  {font:"K InterTight", fixed:false, ink:"#ffffff", rgb:"255,255,255", pillBg:"#ffffff", pillInk:"#ff4a00"},
-  "2027b": {font:"K ArchivoBlk", fixed:true,  ink:"#111111", rgb:"17,17,17",   pillBg:"#111111", pillInk:"#ff7a00"}
+  "2027":  {font:"K InterTight", fixed:false, ink:"#ffffff", rgb:"255,255,255", pillBg:"#ffffff", pillInk:"#ff4a00", flame:["#ffe2b8",.17]},
+  "2027b": {font:"K ArchivoBlk", fixed:true,  ink:"#111111", rgb:"17,17,17",   pillBg:"#111111", pillInk:"#ff7a00", flame:["#fff1d6",.16]},
+  "2027c": {font:"K InterTight", fixed:false, ink:"#ffffff", rgb:"255,255,255", pillBg:"#ef5026", pillInk:"#ffffff", orig:true, dark:true, flame:["#ef5026",.2]}
 };
 let TH = THEMES27["2027"];
 const inkA = a => `rgba(${TH.rgb},${a})`;
+const PALDK = [["#1b1b1d","#060606","#3d3d40"],["#232325","#0a0a0a","#4a4a4d"],["#151515","#030303","#353538"],["#202022","#080808","#444447"]];
+const FLAME = new Path2D(HDR_LOGO[0]);
+/* llama del logo gigante en el fondo: cambia de lugar en cada pantalla y flota despacio */
+const FLAME_SPOTS = [[.5,.47,1500,0],[.82,.3,1700,-.2],[.18,.78,1800,.16],[.86,.84,1500,-.1],[.14,.24,1600,.18]];
+function flame27(ctx, t, pi, a){
+  if (!TH.flame || a <= 0) return;
+  const [x,y,h,r] = FLAME_SPOTS[pi % FLAME_SPOTS.length], k = h/680;
+  ctx.save(); ctx.globalAlpha = TH.flame[1]*a; ctx.fillStyle = TH.flame[0];
+  ctx.translate(W*x + Math.sin(t*.35)*30, H*y + Math.cos(t*.3)*40); ctx.rotate(r + Math.sin(t*.25)*.04); ctx.scale(k*(1+.03*Math.sin(t*.5)), k*(1+.03*Math.sin(t*.5)));
+  ctx.translate(-540,-372); ctx.fill(FLAME, "nonzero"); ctx.restore();
+}
 const PAL27 = [["#ff6a00","#ff2e00","#ffb000"],["#ff3d00","#ff7a00","#ffc93a"],["#ff8a00","#ff3300","#ff5e1f"],["#ff5000","#e62600","#ffa31a"]];
 const f27 = (w, s) => `${TH.fixed ? 400 : w} ${Math.round(s*10)/10}px "${TH.font}", "Inter", "Helvetica Neue", Arial, sans-serif`;
 const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
@@ -509,13 +521,13 @@ function white(img){
 function bg27(ctx, t, pal){
   const g = ctx.createLinearGradient(0,0,W*.35,H); g.addColorStop(0,pal[0]); g.addColorStop(1,pal[1]);
   ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-  const blobs = [[.2,.25,.31,pal[2],.75],[.85,.6,.23,pal[0],.6],[.35,.9,.27,pal[2],.5],[.75,.12,.19,"#ffd36b",.35]];
+  const blobs = [[.2,.25,.31,pal[2],.75],[.85,.6,.23,pal[0],.6],[.35,.9,.27,pal[2],.5],[.75,.12,.19,TH.dark?"#5a5a5e":"#ffd36b",.35]];
   blobs.forEach(([bx,by,sp,c,a],i) => {
     const x = W*(bx + .12*Math.sin(t*sp + i*1.7)), y = H*(by + .07*Math.cos(t*sp*1.3 + i)), r = 620 + 80*Math.sin(t*.4 + i);
     const rg = ctx.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0, alpha27(c,a)); rg.addColorStop(1, alpha27(c,0));
     ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
   });
-  const v = ctx.createLinearGradient(0,H*.55,0,H); v.addColorStop(0,"rgba(120,20,0,0)"); v.addColorStop(1,"rgba(120,20,0,.28)");
+  const v = ctx.createLinearGradient(0,H*.55,0,H); v.addColorStop(0,TH.dark?"rgba(0,0,0,0)":"rgba(120,20,0,0)"); v.addColorStop(1,TH.dark?"rgba(0,0,0,.4)":"rgba(120,20,0,.28)");
   ctx.fillStyle = v; ctx.fillRect(0,0,W,H);
 }
 function alpha27(hex, a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16},${n>>8&255},${n&255},${a})`; }
@@ -608,8 +620,8 @@ function plan27(){
   S.P27 = S.data.races.map(page27);
 }
 function lockup27(ctx, cx, cy, hgt, pin, pout, hs){
-  const k4 = white(IMG.k4r), wk = hgt * IMG.k4r.naturalWidth/IMG.k4r.naturalHeight;
-  const hsI = hs ? white(IMG.hs) : null, hh = hgt*.84, wh = hs ? hh * IMG.hs.naturalWidth/IMG.hs.naturalHeight : 0, gap = hs ? hgt*.26 : 0;
+  const k4 = TH.orig ? IMG.k4r : white(IMG.k4r), wk = hgt * IMG.k4r.naturalWidth/IMG.k4r.naturalHeight;
+  const hsI = hs ? (TH.orig ? IMG.hs : white(IMG.hs)) : null, hh = hgt*.84, wh = hs ? hh * IMG.hs.naturalWidth/IMG.hs.naturalHeight : 0, gap = hs ? hgt*.26 : 0;
   const total = wk + (hs ? gap*2 + 3 + wh : 0); let x = cx - total/2;
   const parts = [[k4, x, cy - hgt/2, wk, hgt, 0]];
   if (hs){ parts.push(["line", x + wk + gap, cy - hgt*.36, 3, hgt*.72, .12]); parts.push([hsI, x + wk + gap*2 + 3, cy - hh/2, wh, hh, .22]); }
@@ -643,10 +655,11 @@ function drawScene27(ctx, t){
   P.forEach(p => { const d = S.dur * weight27(p)/tot; pages.push({p, s:acc, d}); acc += d; });
   if (t >= T.raceStart && t < T.raceEnd){ pi = pages.findIndex(g => t < g.s + g.d); if (pi < 0) pi = pages.length - 1; pi += 1; pStart = pages[pi-1].s; }
   else if (t >= T.raceEnd){ pi = pages.length + 1; pStart = T.raceEnd; }
-  const pal = PAL27[pi % PAL27.length], prev = PAL27[(pi + PAL27.length - 1) % PAL27.length];
-  const tr = pi ? clamp((t - pStart)/.45) : 1;
-  if (tr < 1){ bg27(ctx, t, prev); ctx.save(); ctx.globalAlpha = easeOutCubic(tr); bg27(ctx, t, pal); ctx.restore(); } else bg27(ctx, t, pal);
-  if (pi && tr < 1){ ctx.fillStyle = `rgba(255,236,200,${.32*(1-easeOutCubic(tr))})`; ctx.fillRect(0,0,W,H); }
+  const PL = TH.dark ? PALDK : PAL27, pal = PL[pi % PL.length], prev = PL[(pi + PL.length - 1) % PL.length];
+  const tr = pi ? clamp((t - pStart)/.45) : 1, e = easeOutCubic(tr);
+  if (tr < 1){ bg27(ctx, t, prev); flame27(ctx, t, pi - 1, 1 - e); ctx.save(); ctx.globalAlpha = e; bg27(ctx, t, pal); ctx.restore(); flame27(ctx, t, pi, e); }
+  else { bg27(ctx, t, pal); flame27(ctx, t, pi, 1); }
+  if (pi && tr < 1){ ctx.fillStyle = TH.dark ? `rgba(239,80,38,${.22*(1-e)})` : `rgba(255,236,200,${.32*(1-e)})`; ctx.fillRect(0,0,W,H); }
   if (t < T.raceStart){
     const out = (t - (T.raceStart - .5))/.45;
     lockup27(ctx, 540, 930, S.showHS ? 300 : 420, t/.9, out, S.showHS);
