@@ -188,6 +188,7 @@ figcaption b{font-family:var(--display);font-weight:400;font-size:22px;letter-sp
           <label>Texto<input type="color" data-k="ink" id="k-ink"></label>
           <label>Acento<input type="color" data-k="accent" id="k-accent"></label>
         </div>
+        <div class="colors" id="tplColors" hidden></div>
       </div>
     </details>
 
@@ -1549,12 +1550,11 @@ Object.assign(TEMPLATES, {
       return {x:W-gp-40,y:D[1]+30,w:150,align:"right",color:"#ffffff"};
     }},
 
-  sueter:{ name:"Suéter navideño", variants:["Rojo","Verde"],
-    def:{c1:"#b3121f",c2:"#8e0e18",ink:"#ffffff",accent:"#f2c14e",palette:null,bgType:"radial",angle:270,titleFont:"bungee",bodyFont:"oswald",align:"left"},
+  sueter:{ name:"Suéter navideño",
+    extraColors:[["band","Franjas"],["knit","Tejido de las franjas"],["tag","Etiqueta del nivel"],["tagText","Texto de la etiqueta"]],
+    def:{c1:"#b3121f",c2:"#8e0e18",ink:"#ffffff",accent:"#f2c14e",band:"#0f5132",knit:"#f7f3ea",tag:"#f7f3ea",tagText:"#b3121f",palette:null,bgType:"radial",angle:270,titleFont:"bungee",bodyFont:"oswald",align:"left"},
     draw(ctx,d,s){
-      const green = V(s)===1, RED = "#b3121f", GRN = "#0f5132", WHT = "#f7f3ea";
-      const base = green ? GRN : null, band = green ? RED : GRN;
-      if (base){ ctx.fillStyle = base; ctx.fillRect(0,0,W,H); }
+      const band = s.band || "#0f5132", WHT = s.knit || "#f7f3ea", TAG = s.tag || "#f7f3ea", TAGT = s.tagText || s.c1;
       // tejido: puntadas en V por todo el fondo
       ctx.save(); ctx.strokeStyle = "rgba(0,0,0,.09)"; ctx.lineWidth = 2;
       for (let y=8;y<H;y+=16) for (let x=0;x<W;x+=14){ ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+7,y+8); ctx.lineTo(x+14,y); ctx.stroke(); }
@@ -1570,7 +1570,7 @@ Object.assign(TEMPLATES, {
         zig(y0+8); zig(y0+h-8-3*p);
         const motifs = [TREE, FLAKE, HEART]; let i = 0;
         for (let x=20; x<W-60; x+=8*p+18, i++){ const m = motifs[(i + (flip?1:0)) % 3];
-          px(m, x, y0+h/2-m.length*p/2, m===HEART ? s.accent : WHT, m===TREE ? s.accent : (base ? RED : GRN)); }
+          px(m, x, y0+h/2-m.length*p/2, m===HEART ? s.accent : WHT, m===TREE ? s.accent : s.c1); }
         ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0,flip?y0:y0+h-4,W,4);
       };
       knitBand(0,false); knitBand(H-196,true);
@@ -1580,8 +1580,8 @@ Object.assign(TEMPLATES, {
       txt(ctx,l1,60,240+ts*.8,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)});
       if (l2) txt(ctx,l2,60,240+ts*1.75,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)});
       const lf = ff("oswald"), ls = fitL(ctx,lf,560,50,.1), ly = 240+(l2?ts*1.75:ts*.8)+34, lw = maxLevelW(ctx,lf(ls))+ls*.1*10+56;
-      ctx.fillStyle = WHT; rrect(ctx,60,ly,lw,ls*1.5,ls*.3); ctx.fill();
-      txt(ctx,d.level,60+lw/2,ly+ls*1.12,{font:lf(ls),fill:base?GRN:RED,align:"center",spacing:ls*.1,noShadow:1});
+      ctx.fillStyle = TAG; rrect(ctx,60,ly,lw,ls*1.5,ls*.3); ctx.fill();
+      txt(ctx,d.level,60+lw/2,ly+ls*1.12,{font:lf(ls),fill:TAGT,align:"center",spacing:ls*.1,noShadow:1});
       const top = ly+ls*1.5+46, bottom = H-260, box = {x:66,y:top,w:948,h:bottom-top};
       const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:78,min:24,lh:1.1,gap:.7,valign:"center",skew:sk(s.bodyFont)});
       drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink);
@@ -2183,6 +2183,11 @@ function syncControls(){
   document.querySelectorAll("#tpls button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.tpl===st.tpl));
   document.querySelectorAll("#pals button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.p===s.palette));
   $("tplName").textContent = TEMPLATES[st.tpl].name;
+  const xc = TEMPLATES[st.tpl].extraColors, tc = $("tplColors");
+  if (tc.dataset.tpl !== st.tpl){ tc.dataset.tpl = st.tpl; tc.innerHTML = "";
+    (xc||[]).forEach(([k,lab])=>{ const l = document.createElement("label"); l.textContent = lab; const i = document.createElement("input"); i.type = "color"; i.dataset.x = k;
+      i.addEventListener("input",()=>{ st.style[k] = i.value; renderAll(); }); l.append(i); tc.append(l); }); }
+  tc.hidden = !xc; tc.querySelectorAll("input").forEach(i=>{ i.value = s[i.dataset.x] || TEMPLATES[st.tpl].def[i.dataset.x]; });
   syncCustom();
   const lc = s.logoColor==="custom", two = !!s.logoTwo, wc = two && s.logoWordColor==="custom";
   document.querySelectorAll(".lc").forEach(e=>e.hidden=!lc); document.querySelectorAll(".lw").forEach(e=>e.hidden=!two); document.querySelectorAll(".lwc").forEach(e=>e.hidden=!wc);
