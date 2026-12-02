@@ -1589,8 +1589,8 @@ Object.assign(TEMPLATES, {
       const top = ly+ls*1.5+46, bottom = H-260, box = {x:66,y:top,w:948,h:bottom-top};
       const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:78,min:24,lh:1.1,gap:.7,valign:"center",skew:sk(s.bodyFont)});
       drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink);
-      txt(ctx,d.date,66,H-222,{font:ff("oswald")(30),fill:s.ink});
-      txt(ctx,COPY,W-60,H-222,{font:ff("oswald")(24),fill:alpha(s.ink,.85),align:"right",spacing:1});
+      txt(ctx,d.date,66,H-222,{font:`22px ${SANS}`,fill:alpha(s.ink,.85)});
+      txt(ctx,COPY,W-60,H-222,{font:`22px ${SANS}`,fill:alpha(s.ink,.85),align:"right"});
       SHADOW = was;
       return {x:W-50,y:226,w:150,align:"right",color:s.ink};
     }},
