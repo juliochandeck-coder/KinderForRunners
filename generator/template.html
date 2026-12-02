@@ -1551,8 +1551,8 @@ Object.assign(TEMPLATES, {
     }},
 
   sueter:{ name:"Suéter navideño",
-    extraColors:[["band","Franjas"],["knit","Tejido de las franjas"],["tag","Etiqueta del nivel"],["tagText","Texto de la etiqueta"]],
-    def:{c1:"#b3121f",c2:"#8e0e18",ink:"#ffffff",accent:"#f2c14e",band:"#0f5132",knit:"#f7f3ea",tag:"#f7f3ea",tagText:"#b3121f",palette:null,bgType:"radial",angle:270,titleFont:"bungee",bodyFont:"oswald",align:"left"},
+    extraColors:[["band","Franjas"],["knit","Tejido de las franjas"],["flameCol","Llamitas K4R"],["tag","Etiqueta del nivel"],["tagText","Texto de la etiqueta"]],
+    def:{c1:"#b3121f",c2:"#8e0e18",ink:"#ffffff",accent:"#f2c14e",band:"#0f5132",knit:"#f7f3ea",flameCol:"#ef5026",tag:"#f7f3ea",tagText:"#b3121f",palette:null,bgType:"radial",angle:270,titleFont:"bungee",bodyFont:"oswald",align:"left"},
     draw(ctx,d,s){
       const band = s.band || "#0f5132", WHT = s.knit || "#f7f3ea", TAG = s.tag || "#f7f3ea", TAGT = s.tagText || s.c1;
       // tejido: puntadas en V por todo el fondo
@@ -1563,14 +1563,18 @@ Object.assign(TEMPLATES, {
       const TREE = ["...X...","..XXX..",".XXXXX.","..XXX..",".XXXXX.","XXXXXXX","...O..."];
       const FLAKE = ["X..X..X",".X.X.X.","..XXX..","XXXOXXX","..XXX..",".X.X.X.","X..X..X"];
       const HEART = [".XX.XX.","XXXXXXX","XXXXXXX",".XXXXX.","..XXX..","...X..."];
+      const FLAME = ["...X.....","..XX.....","..XXX..X.",".XXXX.XX.",".XX.XXXX.","XX..XXXXX","XXX..X.XX","XXXX..XXX",".XXXXXXX."];   // llamita del logo K4R
       const px = (bm, x0, y0, col, col2) => bm.forEach((row,j)=>[...row].forEach((ch,i)=>{ if (ch==="X"||ch==="O"){ ctx.fillStyle = ch==="O"?col2:col; ctx.fillRect(x0+i*p,y0+j*p,p-1,p-1); } }));
       const knitBand = (y0, flip) => {
         const h = 196; ctx.fillStyle = band; ctx.fillRect(0,y0,W,h);
         const zig = yy => { ctx.fillStyle = WHT; for (let i=0;i*p<W;i++){ const k = i%6, o = k<3?k:6-k; ctx.fillRect(i*p, yy+o*p, p-1, p-1); } };
         zig(y0+8); zig(y0+h-8-3*p);
-        const motifs = [TREE, FLAKE, HEART]; let i = 0;
-        for (let x=20; x<W-60; x+=8*p+18, i++){ const m = motifs[(i + (flip?1:0)) % 3];
-          px(m, x, y0+h/2-m.length*p/2, m===HEART ? s.accent : WHT, m===TREE ? s.accent : s.c1); }
+        const motifs = [FLAME, TREE, FLAME, FLAKE, FLAME, HEART]; let i = 0, x = 16;
+        const total = (() => { let w = 0, n = 0; while (true){ const m = motifs[n % motifs.length], mw = m[0].length*p + 22; if (w + mw > W - 16) break; w += mw; n++; } return {w, n}; })();
+        x = (W - total.w + 22)/2;
+        for (; i < total.n; i++){ const m = motifs[(i + (flip?3:0)) % motifs.length];
+          px(m, x, y0+h/2-m.length*p/2, m===HEART ? s.accent : m===FLAME ? (s.flameCol||"#ef5026") : WHT, m===TREE ? s.accent : s.c1);
+          x += m[0].length*p + 22; }
         ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0,flip?y0:y0+h-4,W,4);
       };
       knitBand(0,false); knitBand(H-196,true);
