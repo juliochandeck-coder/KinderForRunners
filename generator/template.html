@@ -1546,6 +1546,89 @@ Object.assign(TEMPLATES, {
       return {x:W-gp-40,y:D[1]+30,w:150,align:"right",color:"#ffffff"};
     }},
 
+  sueter:{ name:"Suéter navideño", variants:["Rojo","Verde"],
+    def:{c1:"#b3121f",c2:"#8e0e18",ink:"#ffffff",accent:"#f2c14e",palette:null,bgType:"radial",angle:270,titleFont:"bungee",bodyFont:"oswald",align:"left"},
+    draw(ctx,d,s){
+      const green = V(s)===1, RED = "#b3121f", GRN = "#0f5132", WHT = "#f7f3ea";
+      const base = green ? GRN : null, band = green ? RED : GRN;
+      if (base){ ctx.fillStyle = base; ctx.fillRect(0,0,W,H); }
+      // tejido: puntadas en V por todo el fondo
+      ctx.save(); ctx.strokeStyle = "rgba(0,0,0,.09)"; ctx.lineWidth = 2;
+      for (let y=8;y<H;y+=16) for (let x=0;x<W;x+=14){ ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+7,y+8); ctx.lineTo(x+14,y); ctx.stroke(); }
+      ctx.restore();
+      const p = 12;
+      const TREE = ["...X...","..XXX..",".XXXXX.","..XXX..",".XXXXX.","XXXXXXX","...O..."];
+      const FLAKE = ["X..X..X",".X.X.X.","..XXX..","XXXOXXX","..XXX..",".X.X.X.","X..X..X"];
+      const HEART = [".XX.XX.","XXXXXXX","XXXXXXX",".XXXXX.","..XXX..","...X..."];
+      const px = (bm, x0, y0, col, col2) => bm.forEach((row,j)=>[...row].forEach((ch,i)=>{ if (ch==="X"||ch==="O"){ ctx.fillStyle = ch==="O"?col2:col; ctx.fillRect(x0+i*p,y0+j*p,p-1,p-1); } }));
+      const knitBand = (y0, flip) => {
+        const h = 196; ctx.fillStyle = band; ctx.fillRect(0,y0,W,h);
+        const zig = yy => { ctx.fillStyle = WHT; for (let i=0;i*p<W;i++){ const k = i%6, o = k<3?k:6-k; ctx.fillRect(i*p, yy+o*p, p-1, p-1); } };
+        zig(y0+8); zig(y0+h-8-3*p);
+        const motifs = [TREE, FLAKE, HEART]; let i = 0;
+        for (let x=20; x<W-60; x+=8*p+18, i++){ const m = motifs[(i + (flip?1:0)) % 3];
+          px(m, x, y0+h/2-m.length*p/2, m===HEART ? s.accent : WHT, m===TREE ? s.accent : (base ? RED : GRN)); }
+        ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0,flip?y0:y0+h-4,W,4);
+      };
+      knitBand(0,false); knitBand(H-196,true);
+      const was = SHADOW;
+      const tf = ff(s.titleFont), [l1,l2] = splitTitle(d.title);
+      const ts = Math.min(fit(ctx,l1,tf,760,130), l2 ? fit(ctx,l2,tf,760,130) : 130);
+      txt(ctx,l1,60,240+ts*.8,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)});
+      if (l2) txt(ctx,l2,60,240+ts*1.75,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)});
+      const lf = ff("oswald"), ls = fitL(ctx,lf,560,50,.1), ly = 240+(l2?ts*1.75:ts*.8)+34, lw = maxLevelW(ctx,lf(ls))+ls*.1*10+56;
+      ctx.fillStyle = WHT; rrect(ctx,60,ly,lw,ls*1.5,ls*.3); ctx.fill();
+      txt(ctx,d.level,60+lw/2,ly+ls*1.12,{font:lf(ls),fill:base?GRN:RED,align:"center",spacing:ls*.1,noShadow:1});
+      const top = ly+ls*1.5+46, bottom = H-260, box = {x:66,y:top,w:948,h:bottom-top};
+      const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:78,min:24,lh:1.1,gap:.7,valign:"center",skew:sk(s.bodyFont)});
+      drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink);
+      txt(ctx,d.date,66,H-222,{font:ff("oswald")(30),fill:s.ink});
+      txt(ctx,COPY,W-60,H-222,{font:`20px ${SANS}`,fill:alpha(s.ink,.85),align:"right"});
+      SHADOW = was;
+      return {x:W-50,y:226,w:150,align:"right",color:s.ink};
+    }},
+
+  nochebuena:{ name:"Noche de Navidad", variants:["Con árbol","Sin árbol"],
+    def:{c1:"#0b1f3a",c2:"#173f6b",ink:"#ffffff",accent:"#f2c14e",palette:null,bgType:"radial",angle:270,titleFont:"montB",bodyFont:"montB",align:"left"},
+    draw(ctx,d,s){
+      const tree = V(s)===0, r = rng(25), BUL = ["#e63946","#f2c14e","#2a9d4b","#4cc9f0","#ff8fab"];
+      // nieve cayendo
+      ctx.save(); for (let i=0;i<140;i++){ const z = .4+r()*1.2; ctx.globalAlpha = .35+r()*.55; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(r()*W, r()*H*.9, 2.5*z+1, 0, Math.PI*2); ctx.fill(); } ctx.restore();
+      // luna
+      ctx.save(); ctx.fillStyle = "#fff6d8"; ctx.shadowColor = "rgba(255,246,216,.6)"; ctx.shadowBlur = 50; const mx = tree ? W-150 : W-110, my = tree ? 440 : 520; ctx.beginPath(); ctx.arc(mx, my, 62, 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = mix(s.c1,s.c2,.6); ctx.beginPath(); ctx.arc(mx+26, my-18, 54, 0, Math.PI*2); ctx.fill(); ctx.restore();
+      // guirnalda de luces arriba
+      DRAW_DECO.lights(ctx, BUL, rng(7), 1, 1);
+      // suelo nevado
+      const g0 = H-150;
+      ctx.fillStyle = "#dfe9f5"; ctx.beginPath(); ctx.moveTo(0,g0+30); ctx.bezierCurveTo(W*.3,g0-40,W*.55,g0+60,W,g0-10); ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(0,g0+70); ctx.bezierCurveTo(W*.35,g0+20,W*.6,g0+100,W,g0+40); ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+      if (tree){
+        const cx = 860, base = g0+30, th = 640, tw0 = 380;
+        ctx.fillStyle = "#5b3a1e"; ctx.fillRect(cx-22, base-40, 44, 60);
+        const tiers = 4;
+        for (let k=0;k<tiers;k++){ const t0 = base-th+k*th*.21, bh = th*.36, hw = tw0*(.22+k*.16);
+          ctx.fillStyle = k%2 ? "#1f7a45" : "#238b4f"; ctx.beginPath(); ctx.moveTo(cx,t0); ctx.lineTo(cx-hw,t0+bh); ctx.lineTo(cx+hw,t0+bh); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.moveTo(cx-hw,t0+bh); for (let x=-hw;x<=hw;x+=hw/4) ctx.quadraticCurveTo(cx+x-hw/8,t0+bh+14,cx+x,t0+bh); ctx.lineTo(cx+hw,t0+bh-8); ctx.lineTo(cx-hw,t0+bh-8); ctx.closePath(); ctx.fill(); }
+        const rr = rng(4); for (let i=0;i<16;i++){ const fy = .2+rr()*.75, y = base-th+fy*th*.95, hw = tw0*.6*fy*.95, x = cx+(rr()*2-1)*hw*.8;
+          ctx.fillStyle = BUL[i%BUL.length]; ctx.beginPath(); ctx.arc(x,y,12+rr()*6,0,Math.PI*2); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.arc(x-4,y-4,3.5,0,Math.PI*2); ctx.fill(); }
+        ctx.save(); ctx.fillStyle = s.accent; ctx.shadowColor = s.accent; ctx.shadowBlur = 30; starPath(ctx,cx,base-th-6,40); ctx.fill(); ctx.restore();
+        [[cx-170,"#e63946","#f2c14e",90],[cx+150,"#4cc9f0","#ffffff",76],[cx-60,"#f2c14e","#e63946",64]].forEach(([x,c,rb,sz])=>{ const y = base+6-sz;
+          ctx.fillStyle = c; ctx.fillRect(x-sz/2,y,sz,sz); ctx.fillStyle = rb; ctx.fillRect(x-7,y,14,sz); ctx.fillRect(x-sz/2,y+sz/2-7,sz,14);
+          ctx.strokeStyle = rb; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(x-12,y-8,13,8,-.5,0,Math.PI*2); ctx.ellipse(x+12,y-8,13,8,.5,0,Math.PI*2); ctx.stroke(); });
+      }
+      const tf = ff(s.titleFont), ts = fit(ctx,d.title,tf,tree?960:960,140);
+      txt(ctx,d.title,tree?60:W/2,185+ts*.8,{font:tf(ts),fill:s.ink,align:tree?"left":"center",skew:sk(s.titleFont)});
+      const lf = ff("montB"), ls = fitL(ctx,lf,600,54,.12), ly = 185+ts*.8+30+ls*.8;
+      txt(ctx,d.level,tree?62:W/2,ly,{font:lf(ls),fill:s.accent,align:tree?"left":"center",spacing:ls*.12});
+      const top = ly+60, bottom = g0-40, box = tree ? {x:64,y:top+(tree?120:0),w:600,h:bottom-top-(tree?120:0)} : {x:90,y:top,w:800,h:bottom-top};
+      const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:tree?64:72,min:22,lh:1.14,gap:.7,valign:"center",skew:sk(s.bodyFont)});
+      drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink);
+      txt(ctx,d.date,60,H-52,{font:ff("montB")(26),fill:s.c1,noShadow:1});
+      txt(ctx,COPY,60,H-22,{font:`18px ${SANS}`,fill:alpha(s.c1,.8),noShadow:1});
+      return tree ? {x:60,y:top-6,w:120,align:"left",color:s.ink} : {x:W-60,y:H-30,w:130,align:"right",color:s.c1,anchorBottom:true};
+    }},
+
   suizo:{ name:"Suizo", variants:["Barra de color","Barra negra"],
     def:{c1:"#f4f2ee",c2:"#e9e6e0",ink:"#111111",accent:"#e3241b",palette:null,bgType:"solid",titleFont:"montB",bodyFont:"montB",align:"left",logoColor:"accent"},
     draw(ctx,d,s){
