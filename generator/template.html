@@ -1954,9 +1954,19 @@ Object.assign(TEMPLATES, {
         for (let k=1;k<12;k++){ const t = k/12, xx = (1-t)*(1-t)*a+2*(1-t)*t*(a+b)/2+t*t*b, yy = (1-t)*(1-t)*y0+2*(1-t)*t*(y0+70)+t*t*y0, c = [LC,"#ff5a5a","#5ad17a",LC][k%4];
           ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 16; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(xx,yy+5,5,0,Math.PI*2); ctx.fill(); ctx.restore(); } }
       posts.forEach(px=>{ ctx.fillStyle = "#151b22"; ctx.fillRect(px-4,BAY-130,8,130); ctx.save(); ctx.shadowColor = LC; ctx.shadowBlur = 30; ctx.fillStyle = LC; ctx.beginPath(); ctx.arc(px,BAY-136,11,0,Math.PI*2); ctx.fill(); ctx.restore(); });
-      [[196,BAY+6,250,.08,.62],[470,BAY+6,280,-.06,.7],[742,BAY+6,240,.1,.6],[1010,BAY+6,270,-.08,.66]].forEach(([bx,by,hh,ln,sc])=>{
+      [[196,BAY+6,250,.08,.62],[470,BAY+6,280,-.06,.7],[1010,BAY+6,270,-.08,.66]].forEach(([bx,by,hh,ln,sc])=>{
         palmTree(ctx,bx,by,hh,ln,sc,"#0a1018");
         for (let k=0;k<9;k++){ const t = .1+k*.09, yy = by-hh*t, xx = bx+ln*hh*t*.2; ctx.save(); ctx.shadowColor = LC; ctx.shadowBlur = 12; ctx.fillStyle = LC; ctx.beginPath(); ctx.arc(xx+(k%2?7:-7)*sc,yy,4,0,Math.PI*2); ctx.fill(); ctx.restore(); } });
+      // arbolito de Navidad sobre la Cinta Costera
+      { const tx = 738, base = BAY+10, th = 330, tw = 400, rt = rng(8);
+        ctx.fillStyle = "#4a2e17"; ctx.fillRect(tx-14,base-34,28,34);
+        ctx.fillStyle = "#7a1420"; rrect(ctx,tx-40,base-30,80,40,6); ctx.fill();
+        for (let k=0;k<4;k++){ const t0 = base-30-th+k*th*.2, bh = th*.34, hw = tw*(.2+k*.17)/2;
+          ctx.fillStyle = k%2 ? "#1d7a46" : "#23904f"; ctx.beginPath(); ctx.moveTo(tx,t0); ctx.lineTo(tx-hw,t0+bh); ctx.lineTo(tx+hw,t0+bh); ctx.closePath(); ctx.fill(); }
+        const top = base-30-th, BUL2 = [LC,"#ff5a5a","#5ad17a","#4cc9f0",LC];
+        for (let i=0;i<46;i++){ const f = .12+rt()*.86, y = top+f*th*.98, hw = tw*.5*f*.92, x = tx+(rt()*2-1)*hw*.85, c = BUL2[i%BUL2.length];
+          ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 14; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x,y,4.5,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+        withGlow(ctx,LC,26,()=>{ ctx.fillStyle = LC; star5(ctx,tx,top-6,26); }); }
       // texto
       const tf = ff(s.titleFont), ts = fit(ctx,d.title,tf,800,118);
       SHADOW = true; txt(ctx,d.title,60,74+ts*.8,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)}); SHADOW = false;
