@@ -41,6 +41,9 @@ for (const [ph, file, type] of [
 tiempos = tiempos.split("__T-GLYPHS__").join(readFileSync(join(tDir, "bebas-kai-glyphs.json"), "utf8").trim());
 html = html.replace("__TIEMPOS__", () => tiempos);
 
+// Kiro (mascota de K4R) para la plantilla "Kiro sorprendido"
+html = html.split("__KIRO-SUSTO__").join(`data:image/webp;base64,${readFileSync(join(root, "generator/kiro/kiro-susto.webp")).toString("base64")}`);
+
 // Tipografías libres (licencia OFL, sin cifrar): generator/fonts-ofl/*.woff2 → __Nombre__
 const oflDir = join(root, "generator/fonts-ofl");
 for (const f of readdirSync(oflDir).filter((f) => f.endsWith(".woff2")))

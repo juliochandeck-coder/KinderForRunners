@@ -1036,6 +1036,11 @@ function xmasString(ctx, a, b, dir, sag, n, sz, cols, wire, r, start){
 }
 const XMAS_BULBS = ["#ff3b3b","#ffd23f","#3ddc84","#4cc9f0","#ff8fab","#ff9f1c"];
 
+// Kiro, la mascota de K4R, para la plantilla "Kiro sorprendido"
+const KIRO_SUSTO = new Image();
+KIRO_SUSTO.onload = () => { try { if (st && st.style) renderAll(); drawThumbs(); } catch(e){} };
+KIRO_SUSTO.src = "__KIRO-SUSTO__";
+
 Object.assign(TEMPLATES, {
   llama:{ ...TEMPLATES.llama, variants:["Clásica","Centrada"],
     draw(ctx,d,s){
@@ -1980,6 +1985,44 @@ Object.assign(TEMPLATES, {
       txt(ctx,COPY,W-40,H-26,{font:`20px ${SANS}`,fill:alpha("#ffffff",.75),align:"right",noShadow:1});
       SHADOW = was;
       return {x:W-48,y:52,w:120,align:"right",color:s.ink};
+    }},
+
+  kiroSusto:{ name:"Kiro sorprendido", variants:["Kiro a la derecha","Kiro abajo"],
+    extraColors:[["burst","Estallido"],["burstEdge","Contornos"]],
+    def:{c1:"#ef5026",c2:"#b8330f",ink:"#ffffff",accent:"#141414",burst:"#ffd23f",burstEdge:"#141414",palette:null,bgType:"radial",angle:270,titleFont:"bungee",bodyFont:"montB",align:"left"},
+    draw(ctx,d,s){
+      const B = s.burst||"#ffd23f", BE = s.burstEdge||"#141414", right = V(s)===0, was = SHADOW; SHADOW = false;
+      const cx = right ? 868 : W/2, cy = right ? 905 : 1062;
+      // rayos y puntitos de cómic desde Kiro
+      ctx.save(); ctx.fillStyle = alpha("#ffffff",.08);
+      for (let i=0;i<28;i+=2){ const a0 = i*Math.PI/14, a1 = (i+1)*Math.PI/14; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(a0)*2200,cy+Math.sin(a0)*2200); ctx.lineTo(cx+Math.cos(a1)*2200,cy+Math.sin(a1)*2200); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = alpha("#000000",.13);
+      for (let y=0;y<H+26;y+=26) for (let x=(Math.round(y/26)%2)*13;x<W+26;x+=26){ const r = 7.5-Math.hypot(x-cx,y-cy)/150; if (r>.7){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); } }
+      ctx.restore();
+      // estallido detrás de Kiro
+      const R = right ? 330 : 290;
+      const burst = (ox,oy) => { ctx.beginPath(); for (let i=0;i<30;i++){ const a = i*Math.PI/15+.1, rr = i%2 ? R*.72 : R*(1+((i*7)%5)*.045); ctx.lineTo(cx+ox+Math.cos(a)*rr, cy+oy+Math.sin(a)*rr*.95); } ctx.closePath(); };
+      burst(12,14); ctx.fillStyle = BE; ctx.fill();
+      burst(0,0); ctx.fillStyle = B; ctx.fill(); ctx.strokeStyle = BE; ctx.lineWidth = 8; ctx.lineJoin = "round"; ctx.stroke();
+      // Kiro
+      if (KIRO_SUSTO.complete && KIRO_SUSTO.naturalWidth){ const kh = right ? 790 : 560, kw = kh*KIRO_SUSTO.naturalWidth/KIRO_SUSTO.naturalHeight;
+        ctx.drawImage(KIRO_SUSTO, cx-kw/2, cy-kh*.5, kw, kh); }
+      // título de cómic
+      const tf = ff(s.titleFont), comic = (t,x,y,z) => {
+        txt(ctx,t,x+z*.06,y+z*.07,{font:tf(z),fill:BE,stroke:BE,lw:z*.16,skew:sk(s.titleFont),noShadow:1});
+        txt(ctx,t,x,y,{font:tf(z),fill:s.ink,stroke:BE,lw:z*.1,skew:sk(s.titleFont),noShadow:1}); };
+      const mw = right ? 960 : 780, [l1,l2] = splitTitle(d.title), ts = Math.min(fit(ctx,l1,tf,mw,140), l2 ? fit(ctx,l2,tf,mw,140) : 140);
+      comic(l1,60,70+ts*.8,ts); if (l2) comic(l2,60,70+ts*1.82,ts);
+      const lf = ff("montB"), ls = fitL(ctx,lf,460,44,.12), ly = 70+(l2?ts*1.82:ts*.8)+40, lw = maxLevelW(ctx,lf(ls))+ls*.12*10+56;
+      ctx.fillStyle = BE; rrect(ctx,60,ly,lw,ls*1.5,ls*.3); ctx.fill();
+      txt(ctx,d.level,60+lw/2,ly+ls*1.1,{font:lf(ls),fill:B,align:"center",spacing:ls*.12,noShadow:1});
+      const top = ly+ls*1.5+46, box = right ? {x:62,y:top,w:470,h:H-260-top} : {x:62,y:top,w:956,h:cy-R*.95-30-top};
+      const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:right?60:66,min:22,lh:1.12,gap:.7,valign:"center",skew:sk(s.bodyFont)});
+      SHADOW = was; drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink); SHADOW = false;
+      txt(ctx,d.date,60,H-70,{font:lf(22),fill:alpha(s.ink,.9),spacing:1.5,noShadow:1});
+      txt(ctx,COPY,60,H-40,{font:`20px ${SANS}`,fill:alpha(s.ink,.8),noShadow:1});
+      SHADOW = was;
+      return right ? {x:60,y:H-110,w:110,align:"left",color:s.ink,anchorBottom:true} : {x:W-50,y:50,w:120,align:"right",color:s.ink};
     }},
 
   suizo:{ name:"Suizo", variants:["Barra de color","Barra negra"],
