@@ -2078,6 +2078,47 @@ Object.assign(TEMPLATES, {
       return {x:W-50,y:H-40,w:140,align:"right",color:s.ink,anchorBottom:true};
     }},
 
+  hohoho:{ name:"Ho Ho Ho",
+    extraColors:[["tapeA","Cinta de arriba"],["tapeAText","Texto cinta de arriba"],["tapeB","Cinta de abajo"],["tapeBText","Texto cinta de abajo"],["card","Tarjeta"],["cardText","Texto de la tarjeta"],["confetti","Confeti"]],
+    def:{c1:"#e6232e",c2:"#b8111b",ink:"#ffffff",accent:"#ff7ac0",tapeA:"#ffd23f",tapeAText:"#1a1a1a",tapeB:"#1f9d55",tapeBText:"#ffffff",card:"#fffaf0",cardText:"#1a1a1a",confetti:"#ffd23f",palette:null,bgType:"radial",angle:270,titleFont:"bungee",bodyFont:"montB",align:"left"},
+    draw(ctx,d,s){
+      const r = rng(77), CF = [s.confetti||"#ffd23f", s.accent, "#ffffff", s.tapeB||"#1f9d55"];
+      // confeti: puntos, rayitas y garabatos
+      for (let i=0;i<70;i++){ const x = r()*W, y = r()*H, c = CF[i%4], k = i%3; if (y > 1255 || (y < 230 && x < 840)) continue; ctx.save(); ctx.translate(x,y); ctx.rotate(r()*Math.PI); ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineCap = "round";
+        if (k===0){ ctx.beginPath(); ctx.arc(0,0,5+r()*6,0,Math.PI*2); ctx.fill(); }
+        else if (k===1){ ctx.fillRect(-12,-4,24,8); }
+        else { ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-16,0); ctx.quadraticCurveTo(-8,-10,0,0); ctx.quadraticCurveTo(8,10,16,0); ctx.stroke(); }
+        ctx.restore(); }
+      const tape = (y, rot, col, tcol, word) => { ctx.save(); ctx.translate(W/2,y); ctx.rotate(rot);
+        ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(-W,8,W*2,96); ctx.fillStyle = col; ctx.fillRect(-W,0,W*2,96);
+        const f = ff("bungee")(46), unit = word + "  ✦  "; ctx.font = f; const uw = ctx.measureText(unit).width;
+        for (let x=-W-uw/2; x<W; x+=uw) txt(ctx,unit,x,66,{font:f,fill:tcol,noShadow:1});
+        ctx.restore(); };
+      const was = SHADOW; SHADOW = false;
+      const tf = ff(s.titleFont), ts = fit(ctx,d.title,tf,800,120), ty = 56+ts*.8;
+      txt(ctx,d.title,60+7,ty+7,{font:tf(ts),fill:s.accent,skew:sk(s.titleFont)});
+      txt(ctx,d.title,60,ty,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)});
+      tape(ty+60, -.06, s.tapeA||"#ffd23f", s.tapeAText||"#1a1a1a", "HO HO HO");
+      tape(1150, .05, s.tapeB||"#1f9d55", s.tapeBText||"#ffffff", "K4R");
+      // tarjeta tipo sticker, algo torcida, con cinta adhesiva
+      const top = ty+200, bot = 1110, cxx = W/2, cyy = (top+bot)/2, cw = 900, ch = bot-top;
+      ctx.save(); ctx.translate(cxx,cyy); ctx.rotate(-.018);
+      ctx.fillStyle = "rgba(0,0,0,.22)"; rrect(ctx,-cw/2+12,-ch/2+14,cw,ch,28); ctx.fill();
+      ctx.fillStyle = s.card||"#fffaf0"; rrect(ctx,-cw/2,-ch/2,cw,ch,28); ctx.fill();
+      [[-cw/2+40,-ch/2-6,-.5],[cw/2-40,-ch/2-6,.5]].forEach(([x,y,a])=>{ ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.fillStyle = alpha(s.tapeA||"#ffd23f",.8); ctx.fillRect(-60,-18,120,36); ctx.restore(); });
+      const CT = s.cardText||"#1a1a1a", lf = ff("bungee"), ls = fitL(ctx,lf,500,40), lw = maxLevelW(ctx,lf(ls))+60;
+      ctx.fillStyle = s.accent; rrect(ctx,-cw/2+50,-ch/2+50,lw,ls*1.7,ls*.85); ctx.fill();
+      txt(ctx,d.level,-cw/2+50+lw/2,-ch/2+50+ls*1.22,{font:lf(ls),fill:readable(s.accent),align:"center"});
+      const box = {x:-cw/2+50,y:-ch/2+50+ls*1.7+36,w:cw-100,h:ch-(50+ls*1.7+36)-50};
+      const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:84,min:20,lh:1.14,gap:.7,valign:"center",skew:sk(s.bodyFont)});
+      drawBlock(ctx,L,s.bodyFont,box,s.align,CT);
+      ctx.restore();
+      txt(ctx,d.date,60,1300,{font:`22px ${SANS}`,fill:alpha(s.ink,.9)});
+      txt(ctx,COPY,60+textW(ctx,d.date,`22px ${SANS}`)+28,1300,{font:`22px ${SANS}`,fill:alpha(s.ink,.9)});
+      SHADOW = was;
+      return {x:W-50,y:40,w:130,align:"right",color:s.ink};
+    }},
+
   suizo:{ name:"Suizo", variants:["Barra de color","Barra negra"],
     def:{c1:"#f4f2ee",c2:"#e9e6e0",ink:"#111111",accent:"#e3241b",palette:null,bgType:"solid",titleFont:"montB",bodyFont:"montB",align:"left",logoColor:"accent"},
     draw(ctx,d,s){
