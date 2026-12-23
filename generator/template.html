@@ -2031,6 +2031,53 @@ Object.assign(TEMPLATES, {
       return right ? {x:60,y:H-130,w:110,align:"left",color:s.ink,anchorBottom:true} : {x:W-50,y:125,w:110,align:"right",color:s.ink};
     }},
 
+  navmoderna:{ name:"Navidad moderna", variants:["Árbol geométrico","Esferas colgantes"],
+    extraColors:[["tree","Árbol y esferas"],["tree2","Detalles"],["star","Estrella y destellos"],["glow","Luces del fondo"]],
+    def:{c1:"#0e2a1f",c2:"#061710",ink:"#f6efe3",accent:"#ef5026",tree:"#2e8b57",tree2:"#d9b45a",star:"#ffd36b",glow:"#ef5026",palette:null,bgType:"radial",angle:270,texture:"grain",texOpacity:.22,titleFont:"youngSerif",bodyFont:"montB",align:"left"},
+    draw(ctx,d,s){
+      const T1 = s.tree||"#2e8b57", T2 = s.tree2||"#d9b45a", ST = s.star||"#ffd36b", GL = s.glow||"#ef5026", r = rng(23);
+      // luces desenfocadas (bokeh)
+      ctx.save(); [[880,260,170,GL,.32],[160,1150,210,T2,.22],[980,1180,150,GL,.2],[420,180,120,T1,.3],[700,760,240,T1,.18]].forEach(([x,y,rr,c,a])=>{
+        const g = ctx.createRadialGradient(x,y,0,x,y,rr); g.addColorStop(0,alpha(c,a)); g.addColorStop(1,alpha(c,0)); ctx.fillStyle = g; ctx.fillRect(x-rr,y-rr,rr*2,rr*2); }); ctx.restore();
+      const spark = (x,y,z,c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x,y-z); ctx.quadraticCurveTo(x,y,x+z*.32,y); ctx.quadraticCurveTo(x,y,x,y+z); ctx.quadraticCurveTo(x,y,x-z*.32,y); ctx.quadraticCurveTo(x,y,x,y-z); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x-z*.7,y); ctx.quadraticCurveTo(x,y,x,y-z*.22); ctx.quadraticCurveTo(x,y,x+z*.7,y); ctx.quadraticCurveTo(x,y,x,y+z*.22); ctx.quadraticCurveTo(x,y,x-z*.7,y); ctx.closePath(); ctx.fill(); };
+      for (let i=0;i<26;i++){ const x = r()*W, y = r()*H; ctx.globalAlpha = .25+r()*.5; spark(x,y,4+r()*9,ST); } ctx.globalAlpha = 1;
+      if (V(s)===0){
+        // árbol geométrico: barras redondeadas apiladas
+        const cx = 885, top = 470, rows = 9, rh = 58, gap = 14;
+        for (let i=0;i<rows;i++){ const w = 70 + i*34, y = top + i*(rh+gap), c = i===3 ? GL : i===6 ? T2 : (i%2 ? T1 : mix(T1,"#000000",.18));
+          ctx.fillStyle = c; rrect(ctx,cx-w/2,y,w,rh,rh/2); ctx.fill();
+          if (i===1 || i===5 || i===8){ ctx.fillStyle = ST; ctx.beginPath(); ctx.arc(cx-w/2+rh/2+6,y+rh/2,8,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(cx+w/2-rh/2-6,y+rh/2,8,0,Math.PI*2); ctx.fill(); } }
+        ctx.fillStyle = mix(T2,"#000000",.35); rrect(ctx,cx-26,top+rows*(rh+gap),52,70,12); ctx.fill();
+        ctx.save(); ctx.shadowColor = ST; ctx.shadowBlur = 40; spark(cx,top-62,62,ST); ctx.restore();
+      } else {
+        // esferas colgantes desde arriba, a la derecha
+        [[720,0,420,66,T1],[830,0,640,92,GL],[960,0,360,58,T2],[1030,0,760,70,T1],[640,0,820,48,T2]].forEach(([x,_,len,rad,c])=>{
+          ctx.strokeStyle = alpha(s.ink,.45); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,len-rad-18); ctx.stroke();
+          ctx.fillStyle = T2; rrect(ctx,x-rad*.28,len-rad-22,rad*.56,24,5); ctx.fill();
+          ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x,len,rad,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.arc(x-rad*.3,len-rad*.3,rad*.42,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle = alpha("#ffffff",.25); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x,len,rad,rad*.28,0,0,Math.PI*2); ctx.stroke(); });
+      }
+      const was = SHADOW; SHADOW = false;
+      const tf = ff(s.titleFont), ts = fit(ctx,d.title,tf,V(s)===0?700:560,150), ty = 70+ts*.82;
+      txt(ctx,d.title,60,ty,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)});
+      const lf = ff("montB"), ls = fitL(ctx,lf,420,30,.22), lw = maxLevelW(ctx,lf(ls))+ls*.22*12+44, ly = ty+34;
+      ctx.strokeStyle = s.accent; ctx.lineWidth = 3; rrect(ctx,60,ly,lw,ls*2,ls); ctx.stroke();
+      txt(ctx,d.level,60+lw/2,ly+ls*1.36,{font:lf(ls),fill:s.accent,align:"center",spacing:ls*.22});
+      // tarjeta translúcida
+      const cx0 = 60, cy0 = ly+ls*2+44, cw = V(s)===0 ? 650 : 560, cb = 1180;
+      ctx.fillStyle = alpha(s.ink,.07); rrect(ctx,cx0,cy0,cw,cb-cy0,30); ctx.fill();
+      ctx.strokeStyle = alpha(s.ink,.18); ctx.lineWidth = 1.5; rrect(ctx,cx0,cy0,cw,cb-cy0,30); ctx.stroke();
+      const box = {x:cx0+40,y:cy0+40,w:cw-80,h:cb-cy0-80};
+      const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:60,min:20,lh:1.18,gap:.75,valign:"center",skew:sk(s.bodyFont)});
+      drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink);
+      txt(ctx,d.date,60,1290,{font:`22px ${SANS}`,fill:alpha(s.ink,.8)});
+      txt(ctx,COPY,60+textW(ctx,d.date,`22px ${SANS}`)+28,1290,{font:`22px ${SANS}`,fill:alpha(s.ink,.8)});
+      SHADOW = was;
+      return {x:W-50,y:H-40,w:140,align:"right",color:s.ink,anchorBottom:true};
+    }},
+
   suizo:{ name:"Suizo", variants:["Barra de color","Barra negra"],
     def:{c1:"#f4f2ee",c2:"#e9e6e0",ink:"#111111",accent:"#e3241b",palette:null,bgType:"solid",titleFont:"montB",bodyFont:"montB",align:"left",logoColor:"accent"},
     draw(ctx,d,s){
