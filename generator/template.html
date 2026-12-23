@@ -980,6 +980,10 @@ function viceScene(ctx, x, y, w, h, s, o){
   (o.palms||[]).forEach(([bx,by,hh,ln,sc])=>palmTree(ctx,bx,by,hh,ln,sc,"#170a24"));
   ctx.restore();
 }
+// fecha del post (dd-mm-aaaa) como Date; si no se entiende, hoy
+function postDate(d){ const m = String(d.date||"").match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/); return m ? new Date(+m[3], +m[2]-1, +m[1]) : new Date(); }
+// fecha y copyright con la misma tipografía y tamaño, abajo a la izquierda
+function footerSame(ctx, d, s, y){ const f = `22px ${SANS}`; txt(ctx,d.date,60,y,{font:f,fill:alpha(s.ink,.8)}); txt(ctx,COPY,60+textW(ctx,d.date,f)+28,y,{font:f,fill:alpha(s.ink,.8)}); }
 const MESES = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
 
 // ---------- helpers navideños ----------
@@ -2117,6 +2121,93 @@ Object.assign(TEMPLATES, {
       txt(ctx,COPY,60+textW(ctx,d.date,`22px ${SANS}`)+28,1300,{font:`22px ${SANS}`,fill:alpha(s.ink,.9)});
       SHADOW = was;
       return {x:W-50,y:40,w:130,align:"right",color:s.ink};
+    }},
+
+  cuentaregresiva:{ name:"Cuenta regresiva de fin de año",
+    extraColors:[["bar","Barra del año"],["barBg","Fondo de la barra"]],
+    def:{c1:"#14161c",c2:"#07080b",ink:"#ffffff",accent:"#ef5026",bar:"#ef5026",barBg:"#2a2d35",palette:null,bgType:"radial",angle:270,texture:"grain",texOpacity:.2,titleFont:"anton",bodyFont:"montB",align:"left"},
+    draw(ctx,d,s){
+      const dt = postDate(d), y = dt.getFullYear(), end = new Date(y+1,0,1), left = Math.max(0, Math.round((end - dt)/864e5)), start = new Date(y,0,1);
+      const pct = Math.min(100, Math.floor(((dt - start)/864e5 + 1) / ((end - start)/864e5) * 100));
+      const was = SHADOW; SHADOW = false;
+      const tf = ff(s.titleFont), ts = fit(ctx,d.title,tf,780,120), ty = 60+ts*.85;
+      txt(ctx,d.title,60,ty,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)});
+      const lf = ff("montB"), ls = fitL(ctx,lf,500,34,.2);
+      txt(ctx,d.level,62,ty+28+ls*.8,{font:lf(ls),fill:s.accent,spacing:ls*.2});
+      const ny = ty+28+ls*.8+40, nf = ff("anton"), num = left ? String(left) : "¡HOY!", nz = left ? 300 : 200;
+      const nw = txt(ctx,num,54,ny+nz*.88,{font:nf(nz),fill:s.accent});
+      const lab1 = left === 1 ? "DÍA PARA" : left ? "DÍAS PARA" : "ÚLTIMO DÍA", lab2 = left ? `EL ${y+1}` : `DEL ${y}`;
+      txt(ctx,lab1,54+nw+30,ny+nz*.45,{font:ff("anton")(70),fill:s.ink}); txt(ctx,lab2,54+nw+30,ny+nz*.45+80,{font:ff("anton")(70),fill:s.ink});
+      const by = ny+nz+40, bw = W-120;
+      ctx.fillStyle = s.barBg||"#2a2d35"; rrect(ctx,60,by,bw,26,13); ctx.fill();
+      ctx.fillStyle = s.bar||s.accent; rrect(ctx,60,by,Math.max(26,bw*pct/100),26,13); ctx.fill();
+      txt(ctx,`${y} COMPLETADO`,60,by+66,{font:ff("montB")(24),fill:alpha(s.ink,.75),spacing:3}); txt(ctx,`${pct}%`,W-60,by+66,{font:ff("montB")(24),fill:alpha(s.ink,.75),align:"right"});
+      const top = by+110, box = {x:60,y:top,w:960,h:1220-top};
+      const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:66,min:20,lh:1.14,gap:.7,valign:"center",skew:sk(s.bodyFont)});
+      drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink);
+      footerSame(ctx,d,s,1295);
+      SHADOW = was;
+      return {x:W-50,y:H-36,w:120,align:"right",color:s.ink,anchorBottom:true};
+    }},
+
+  calendariodic:{ name:"Calendario de diciembre",
+    extraColors:[["mark","Días tachados"],["today","Círculo del día"],["grid","Números del calendario"]],
+    def:{c1:"#f4efe6",c2:"#e9e1d2",ink:"#1b1b1b",accent:"#ef5026",mark:"#ef5026",today:"#1f8a4c",grid:"#1b1b1b",palette:null,bgType:"radial",angle:270,texture:"grain",texOpacity:.2,titleFont:"archivo",bodyFont:"oswald",align:"left"},
+    draw(ctx,d,s){
+      const dt = postDate(d), y = dt.getFullYear(), mo = dt.getMonth(), today = dt.getDate();
+      const MES = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"][mo];
+      const was = SHADOW; SHADOW = false;
+      const tf = ff(s.titleFont), ts = fit(ctx,d.title,tf,760,110), ty = 60+ts*.82;
+      txt(ctx,d.title,60,ty,{font:tf(ts),fill:s.ink,skew:sk(s.titleFont)});
+      const lf = ff("oswald"), ls = fitL(ctx,lf,500,38,.14);
+      txt(ctx,d.level,62,ty+26+ls*.8,{font:lf(ls),fill:s.accent,spacing:ls*.14});
+      // calendario
+      const gx = 60, gw = W-120, cw = gw/7, gy = ty+26+ls*.8+44, G = s.grid||s.ink;
+      const rowsC = Math.ceil(((new Date(y,mo,1).getDay()+6)%7 + new Date(y,mo+1,0).getDate())/7);
+      ctx.fillStyle = alpha(G,.06); rrect(ctx,gx-10,gy-10,gw+20,100+rowsC*56+24,22); ctx.fill();
+      txt(ctx,`${MES} ${y}`,gx+12,gy+36,{font:ff("archivo")(30),fill:G});
+      ["L","M","M","J","V","S","D"].forEach((w,i)=>txt(ctx,w,gx+cw*i+cw/2,gy+80,{font:ff("oswald")(22),fill:alpha(G,.55),align:"center"}));
+      const first = (new Date(y,mo,1).getDay()+6)%7, days = new Date(y,mo+1,0).getDate();
+      for (let n=1;n<=days;n++){ const k = first+n-1, cx = gx+cw*(k%7)+cw/2, cy = gy+100+Math.floor(k/7)*56+26;
+        txt(ctx,String(n),cx,cy+12,{font:ff("oswald")(34),fill:n<today?alpha(G,.35):G,align:"center"});
+        if (n < today){ ctx.strokeStyle = alpha(s.mark||s.accent,.85); ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx-17,cy-14); ctx.lineTo(cx+17,cy+18); ctx.moveTo(cx+17,cy-14); ctx.lineTo(cx-17,cy+18); ctx.stroke(); }
+        if (n === today){ ctx.strokeStyle = s.today||"#1f8a4c"; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(cx,cy+2,34,28,-.1,0,Math.PI*2); ctx.stroke(); } }
+      const rowsN = Math.ceil((first+days)/7), top = gy+100+rowsN*56+40, box = {x:60,y:top,w:960,h:1230-top};
+      const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:72,min:20,lh:1.12,gap:.7,valign:"center",skew:sk(s.bodyFont)});
+      drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink);
+      footerSame(ctx,d,s,1295);
+      SHADOW = was;
+      return {x:W-50,y:H-36,w:120,align:"right",color:s.ink,anchorBottom:true};
+    }},
+
+  findeano:{ name:"31 de diciembre",
+    extraColors:[["gold","Dorado"],["fw1","Fuegos artificiales 1"],["fw2","Fuegos artificiales 2"],["fw3","Fuegos artificiales 3"]],
+    def:{c1:"#121018",c2:"#030305",ink:"#ffffff",accent:"#e7b53f",gold:"#e7b53f",fw1:"#ef5026",fw2:"#ff7ac0",fw3:"#4cc9f0",palette:null,bgType:"radial",angle:270,texture:"grain",texOpacity:.22,titleFont:"anton",bodyFont:"montB",align:"center"},
+    draw(ctx,d,s){
+      const dt = postDate(d), ny = dt.getMonth()===11 ? dt.getFullYear()+1 : dt.getFullYear(), GD = s.gold||s.accent, r = rng(31);
+      // año nuevo gigante, solo contorno
+      ctx.save(); ctx.font = ff("anton")(520); ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = alpha(GD,.22); ctx.strokeText(String(ny),W/2,860); ctx.restore();
+      // fuegos artificiales planos
+      const burst = (x,y,rad,c,n) => { ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineCap = "round";
+        for (let i=0;i<n;i++){ const a = i/n*Math.PI*2, r0 = rad*.28, r1 = rad*(.75+((i*7)%5)/16); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*r0,y+Math.sin(a)*r0); ctx.lineTo(x+Math.cos(a)*r1,y+Math.sin(a)*r1); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x+Math.cos(a)*(r1+14),y+Math.sin(a)*(r1+14),4.5,0,Math.PI*2); ctx.fill(); }
+        ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fill(); ctx.restore(); };
+      burst(150,170,120,s.fw1||"#ef5026",18); burst(940,300,150,GD,22); burst(80,1040,80,s.fw2||"#ff7ac0",16); burst(1000,1120,90,s.fw3||"#4cc9f0",18); burst(560,140,70,s.fw2||"#ff7ac0",14);
+      ctx.save(); for (let i=0;i<60;i++){ ctx.fillStyle = [GD,s.fw1,s.fw2,s.fw3,"#ffffff"][i%5]||GD; ctx.globalAlpha = .5+r()*.5; ctx.beginPath(); ctx.arc(r()*W,r()*H*.95,1.5+r()*3,0,Math.PI*2); ctx.fill(); } ctx.restore();
+      const was = SHADOW; SHADOW = false;
+      const tag = `ÚLTIMO RUN DEL ${ny-1}`, tgf = ff("montB")(28), tw0 = textW(ctx,tag,tgf,5)+60;
+      ctx.fillStyle = GD; rrect(ctx,W/2-tw0/2,250,tw0,56,28); ctx.fill();
+      txt(ctx,tag,W/2,288,{font:tgf,fill:readable(GD),align:"center",spacing:5});
+      const tf = ff(s.titleFont), ts = fit(ctx,d.title,tf,900,170), tyy = 340+ts*.86;
+      txt(ctx,d.title,W/2,tyy,{font:tf(ts),fill:s.ink,align:"center",skew:sk(s.titleFont)});
+      const lf = ff("montB"), ls = fitL(ctx,lf,500,36,.24);
+      txt(ctx,d.level,W/2,tyy+30+ls*.8,{font:lf(ls),fill:GD,align:"center",spacing:ls*.24});
+      const top = tyy+30+ls*.8+60, box = {x:175,y:top,w:730,h:1215-top};
+      const L = layout(ctx,d.paras,{font:ff(s.bodyFont),...box,max:62,min:20,lh:1.16,gap:.7,valign:"center",skew:sk(s.bodyFont)});
+      drawBlock(ctx,L,s.bodyFont,box,s.align,s.ink);
+      footerSame(ctx,d,s,1295);
+      SHADOW = was;
+      return {x:W-50,y:H-36,w:120,align:"right",color:s.ink,anchorBottom:true};
     }},
 
   suizo:{ name:"Suizo", variants:["Barra de color","Barra negra"],
