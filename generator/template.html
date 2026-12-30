@@ -2182,11 +2182,10 @@ Object.assign(TEMPLATES, {
 
   findeano:{ name:"31 de diciembre",
     extraColors:[["gold","Dorado"],["fw1","Fuegos artificiales 1"],["fw2","Fuegos artificiales 2"],["fw3","Fuegos artificiales 3"]],
-    def:{c1:"#121018",c2:"#030305",ink:"#ffffff",accent:"#e7b53f",gold:"#e7b53f",fw1:"#ef5026",fw2:"#ff7ac0",fw3:"#4cc9f0",palette:null,bgType:"radial",angle:270,texture:"grain",texOpacity:.22,titleFont:"anton",bodyFont:"montB",align:"center"},
+    def:{c1:"#000000",c2:"#000000",ink:"#ffffff",accent:"#e7b53f",gold:"#e7b53f",fw1:"#ef5026",fw2:"#ff7ac0",fw3:"#4cc9f0",palette:null,bgType:"solid",angle:270,texture:"none",texOpacity:0,titleFont:"anton",bodyFont:"montB",align:"center"},
     draw(ctx,d,s){
       const dt = postDate(d), ny = dt.getMonth()===11 ? dt.getFullYear()+1 : dt.getFullYear(), GD = s.gold||s.accent, r = rng(31);
-      // año nuevo gigante, solo contorno
-      ctx.save(); ctx.font = ff("anton")(520); ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = alpha(GD,.22); ctx.strokeText(String(ny),W/2,860); ctx.restore();
+      ctx.fillStyle = "#000000"; ctx.fillRect(0,0,W,H);   // fondo negro sólido
       // fuegos artificiales planos
       const burst = (x,y,rad,c,n) => { ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineCap = "round";
         for (let i=0;i<n;i++){ const a = i/n*Math.PI*2, r0 = rad*.28, r1 = rad*(.75+((i*7)%5)/16); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*r0,y+Math.sin(a)*r0); ctx.lineTo(x+Math.cos(a)*r1,y+Math.sin(a)*r1); ctx.stroke();
@@ -2195,7 +2194,7 @@ Object.assign(TEMPLATES, {
       burst(150,170,120,s.fw1||"#ef5026",18); burst(940,300,150,GD,22); burst(80,1040,80,s.fw2||"#ff7ac0",16); burst(1000,1120,90,s.fw3||"#4cc9f0",18); burst(560,140,70,s.fw2||"#ff7ac0",14);
       ctx.save(); for (let i=0;i<60;i++){ ctx.fillStyle = [GD,s.fw1,s.fw2,s.fw3,"#ffffff"][i%5]||GD; ctx.globalAlpha = .5+r()*.5; ctx.beginPath(); ctx.arc(r()*W,r()*H*.95,1.5+r()*3,0,Math.PI*2); ctx.fill(); } ctx.restore();
       const was = SHADOW; SHADOW = false;
-      const tag = `ÚLTIMO RUN DEL ${ny-1}`, tgf = ff("montB")(28), tw0 = textW(ctx,tag,tgf,5)+60;
+      const tag = "ÚLTIMO RUN DEL AÑO", tgf = ff("montB")(28), tw0 = textW(ctx,tag,tgf,5)+60;
       ctx.fillStyle = GD; rrect(ctx,W/2-tw0/2,250,tw0,56,28); ctx.fill();
       txt(ctx,tag,W/2,288,{font:tgf,fill:readable(GD),align:"center",spacing:5});
       const tf = ff(s.titleFont), ts = fit(ctx,d.title,tf,900,170), tyy = 340+ts*.86;
